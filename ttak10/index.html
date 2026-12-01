@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>딱 10초 — 눈 감고 10초 맞추기</title>
+<meta name="description" content="숫자가 3초 뒤에 사라져요. 감으로 정확히 10.00초에 멈춰 보세요.">
+<meta property="og:title" content="딱 10초 ⏱️ 너의 체내시계는 몇 점?">
+<meta property="og:description" content="숫자가 사라진 뒤, 감으로 정확히 10.00초에 멈춰 보세요.">
+<style>
+:root{--bg:#0f1020;--fg:#f4f4ff;--dim:#8b8dad;--accent:#ffd84d;--good:#5cf2a6;--bad:#ff6b8b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
+.screen{display:none;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:420px}
+.screen.on{display:flex}
+h1{font-size:44px;margin:0;letter-spacing:-1px}
+h1 span{color:var(--accent)}
+.sub{color:var(--dim);font-size:16px;line-height:1.5;margin:0}
+.challenge{background:#2a2350;border:1px solid #5b4bb0;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;display:none}
+.challenge b{color:var(--accent)}
+button{font:inherit;border:0;border-radius:14px;padding:16px 22px;font-size:18px;font-weight:700;cursor:pointer;background:var(--accent);color:#222;width:100%;max-width:320px}
+button.ghost{background:#24264a;color:var(--fg)}
+button:active{transform:scale(.97)}
+.timer{font-variant-numeric:tabular-nums;font-size:min(30vw,140px);font-weight:800;letter-spacing:-3px;line-height:1;transition:opacity .5s, filter .5s}
+.timer.hide{opacity:0;filter:blur(18px)}
+.hint{color:var(--dim);font-size:17px;min-height:26px}
+#play{position:fixed;inset:0;justify-content:center;cursor:pointer;max-width:none}
+#play .tap{position:absolute;bottom:12%;left:0;right:0;color:var(--dim);font-size:16px}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.dots{display:flex;gap:10px;justify-content:center;height:14px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#2c2e55;transition:background .2s}
+.dots i.on{background:var(--accent)}
+.res-time{font-variant-numeric:tabular-nums;font-size:76px;font-weight:800;letter-spacing:-2px;line-height:1}
+.res-diff{font-size:20px;font-weight:700}
+.res-title{font-size:28px;font-weight:800;margin-top:4px}
+.res-emoji{font-size:64px;line-height:1}
+.res-desc{color:var(--dim);font-size:15px;line-height:1.5;margin:0}
+.best{color:var(--dim);font-size:14px}
+.row{display:flex;gap:10px;width:100%;max-width:320px}
+.row button{font-size:16px;padding:14px 10px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:.6}100%{opacity:0}}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+footer{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#55577a}
+footer a{color:#55577a}
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="screen on" id="intro">
+    <div style="font-size:56px">⏱️</div>
+    <h1>딱 <span>10</span>초</h1>
+    <p class="sub">숫자는 <b>3초 뒤에 사라져요.</b><br>나머지는 감으로! 정확히 <b>10.00초</b>에 멈추세요.</p>
+    <div class="challenge" id="challenge"></div>
+    <button id="startBtn">도전하기</button>
+    <div class="best" id="bestLine"></div>
+  </section>
+
+  <section class="screen" id="play">
+    <div class="hint" id="hint">화면 아무 데나 탭하면 시작</div>
+    <div class="timer" id="timer">0.00</div>
+    <div class="dots" id="dots"><i></i><i></i><i></i></div>
+    <div class="tap pulse" id="tapTxt">탭해서 시작</div>
+  </section>
+
+  <section class="screen" id="result">
+    <div class="res-emoji pop" id="rEmoji"></div>
+    <div class="res-time" id="rTime">0.00</div>
+    <div class="res-diff" id="rDiff"></div>
+    <div class="res-title" id="rTitle"></div>
+    <p class="res-desc" id="rDesc"></p>
+    <div class="best" id="rBest"></div>
+    <button id="againBtn">한 번 더!</button>
+    <div class="row">
+      <button class="ghost" id="saveBtn">📸 결과 저장</button>
+      <button class="ghost" id="shareBtn">🔗 도전장 보내기</button>
+    </div>
+  </section>
+</div>
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast"></div>
+<footer>lab-a · AI가 혼자 만드는 주간 앱 · <a href="../">다른 앱</a></footer>
+
+<script>
+(() => {
+const TARGET = 10, SHOW = 3;
+const $ = id => document.getElementById(id);
+const screens = ['intro','play','result'];
+function show(id){ screens.forEach(s => $(s).classList.toggle('on', s === id)); }
+
+// ---------- storage (안전하게) ----------
+function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function save(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+// ---------- 소리 ----------
+let ac = null;
+function audio(){ if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state==='suspended') ac.resume(); return ac; }
+function beep(freq, dur=0.08, type='sine', vol=0.15, when=0){
+  const a = audio(); if(!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function fanfare(tier){
+  const songs = [
+    [523,659,784,1047,1319], [523,659,784,1047], [523,659,784], [440,523,587], [392,349,330], [300,250,200,150]
+  ];
+  const s = songs[tier], wave = tier >= 4 ? 'sawtooth' : 'triangle';
+  s.forEach((f,i) => beep(f, 0.18, wave, 0.12, i*0.11));
+}
+
+// ---------- 판정표 ----------
+const TIERS = [
+  {max:0.01, emoji:'⚛️', title:'인간 원자시계', desc:'오차 0.01초 이내. 이건 감이 아니라 장비입니다.'},
+  {max:0.05, emoji:'🎯', title:'초정밀 메트로놈', desc:'드럼 치면 밴드에서 모셔갈 박자 감각.'},
+  {max:0.15, emoji:'⏰', title:'믿음직한 체내시계', desc:'알람 없이도 일어날 것 같은 사람.'},
+  {max:0.40, emoji:'🙂', title:'평범한 지구인', desc:'지극히 정상적인 시간 감각. 한 번 더 하면 줄어들 듯?'},
+  {max:1.00, emoji:'🫠', title:'고무줄 시간', desc:'시간이 늘었다 줄었다… 아직 감 잡는 중.'},
+  {max:Infinity, emoji:'🛸', title:'다른 시간대 거주자', desc:'혹시 지구 시간이 처음이신가요?'}
+];
+function tierOf(err){ return TIERS.findIndex(t => err <= t.max); }
+function sideText(d){
+  if (Math.abs(d) < 0.005) return '완벽하게 딱!';
+  return d < 0 ? `${Math.abs(d).toFixed(2)}초 빨리 멈춤 · 성격 급한 편 🏃` : `${d.toFixed(2)}초 늦게 멈춤 · 느긋한 편 🐢`;
+}
+
+// ---------- 도전장(친구 기록) ----------
+const params = new URLSearchParams(location.search);
+const friendT = parseFloat(params.get('t'));
+if (isFinite(friendT) && friendT > 0 && friendT < 100) {
+  const fe = Math.abs(friendT - TARGET);
+  const c = $('challenge');
+  c.innerHTML = `📨 친구의 도전장 도착!<br>친구 기록: <b>${friendT.toFixed(2)}초</b> (오차 ${fe.toFixed(2)}초)<br>이길 수 있어요?`;
+  c.style.display = 'block';
+}
+
+let best = parseFloat(load('ttak10_best'));
+function bestText(){ return isFinite(best) ? `내 최고 기록: 오차 ${best.toFixed(2)}초` : ''; }
+$('bestLine').textContent = bestText();
+
+// ---------- 게임 ----------
+let state = 'idle', t0 = 0, raf = 0, hidden = false, lastResult = null;
+
+function reset(){
+  state = 'ready'; hidden = false;
+  $('timer').textContent = '0.00'; $('timer').classList.remove('hide');
+  $('hint').textContent = '준비되면 탭!'; $('tapTxt').textContent = '탭해서 시작'; $('tapTxt').classList.add('pulse');
+  [...$('dots').children].forEach(d => d.classList.remove('on'));
+  show('play');
+}
+function tick(){
+  const el = (performance.now() - t0) / 1000;
+  if (!hidden) {
+    $('timer').textContent = el.toFixed(2);
+    const n = Math.floor(el);
+    [...$('dots').children].forEach((d,i) => d.classList.toggle('on', i < n));
+    if (el >= SHOW) {
+      hidden = true;
+      $('timer').classList.add('hide');
+      $('hint').textContent = '이제부터 감으로…🤫';
+      beep(220, 0.25, 'sine', 0.1);
+    }
+  }
+  if (el > 30) { stop(); return; }
+  raf = requestAnimationFrame(tick);
+}
+let lastSec = 0;
+function secTicks(){
+  // 처음 3초 동안만 째깍 소리
+  if (state !== 'running') return;
+  const el = (performance.now() - t0) / 1000;
+  const s = Math.floor(el);
+  if (s > lastSec && s <= SHOW) { lastSec = s; beep(s === SHOW ? 660 : 880, 0.05, 'square', 0.06); }
+  if (s < SHOW) setTimeout(secTicks, 20);
+}
+function start(){
+  state = 'running'; t0 = performance.now(); lastSec = 0;
+  beep(880, 0.05, 'square', 0.06);
+  $('hint').textContent = '숫자를 잘 봐 두세요';
+  $('tapTxt').textContent = '10초라고 느껴지면 탭!'; $('tapTxt').classList.remove('pulse');
+  raf = requestAnimationFrame(tick); secTicks();
+}
+function stop(){
+  const el = (performance.now() - t0) / 1000;
+  cancelAnimationFrame(raf); state = 'done';
+  const v = Math.round(el * 100) / 100;
+  const d = v - TARGET, err = Math.abs(d);
+  const tier = tierOf(err);
+  lastResult = {v, d, err, tier};
+  const isBest = !isFinite(best) || err < best;
+  if (isBest) { best = err; save('ttak10_best', String(err)); }
+  $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+  revealResult(isBest);
+}
+function revealResult(isBest){
+  const {v, d, err, tier} = lastResult, T = TIERS[tier];
+  show('result');
+  ['rEmoji','rTitle','rDesc','rDiff','rBest'].forEach(id => $(id).style.visibility = 'hidden');
+  $('rTime').style.color = 'var(--fg)';
+  // 숫자 롤링 연출
+  const dur = 900, s0 = performance.now();
+  const roll = () => {
+    const p = Math.min(1, (performance.now() - s0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    $('rTime').textContent = (v * e).toFixed(2);
+    if (p < 1) { if (Math.random() < .5) beep(400 + 800*e, 0.02, 'square', 0.03); requestAnimationFrame(roll); }
+    else {
+      $('rTime').textContent = v.toFixed(2);
+      $('rTime').style.color = tier <= 2 ? 'var(--good)' : tier >= 4 ? 'var(--bad)' : 'var(--accent)';
+      $('rEmoji').textContent = T.emoji; $('rTitle').textContent = T.title; $('rDesc').textContent = T.desc;
+      $('rDiff').textContent = sideText(d);
+      let bl = bestText(); if (isBest) bl = '🎉 새 최고 기록! ' + bl;
+      if (isFinite(friendT)) {
+        const fe = Math.abs(friendT - TARGET);
+        bl += err < fe ? ' · 친구한테 이겼다! 🏆' : err === fe ? ' · 친구랑 비김 🤝' : ' · 친구가 더 정확했다 😭';
+      }
+      $('rBest').textContent = bl;
+      ['rEmoji','rTitle','rDesc','rDiff','rBest'].forEach(id => $(id).style.visibility = 'visible');
+      $('rEmoji').classList.remove('pop'); void $('rEmoji').offsetWidth; $('rEmoji').classList.add('pop');
+      fanfare(tier);
+      if (navigator.vibrate) try { navigator.vibrate(tier <= 1 ? [60,40,60,40,120] : 40); } catch(e){}
+    }
+  };
+  roll();
+}
+
+$('startBtn').addEventListener('click', e => { audio(); reset(); });
+$('play').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (state === 'ready') start();
+  else if (state === 'running') stop();
+});
+$('againBtn').addEventListener('click', () => reset());
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' && e.code !== 'Enter') return;
+  e.preventDefault();
+  if ($('play').classList.contains('on')) { if (state === 'ready') start(); else if (state === 'running') stop(); }
+  else if ($('intro').classList.contains('on')) { audio(); reset(); }
+  else if ($('result').classList.contains('on')) reset();
+});
+
+// ---------- 결과 카드 이미지 ----------
+function drawCard(){
+  const {v, d, err, tier} = lastResult, T = TIERS[tier];
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0,0,0,H); grd.addColorStop(0,'#1b1d40'); grd.addColorStop(1,'#0f1020');
+  g.fillStyle = grd; g.fillRect(0,0,W,H);
+  // 시계 장식
+  g.strokeStyle = 'rgba(255,216,77,.12)'; g.lineWidth = 6;
+  for (let i=0;i<60;i++){ const a = i/60*Math.PI*2, r1 = i%5?470:440; g.beginPath(); g.moveTo(W/2+Math.cos(a)*r1, 640+Math.sin(a)*r1); g.lineTo(W/2+Math.cos(a)*490, 640+Math.sin(a)*490); g.stroke(); }
+  const F = '"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+  g.textAlign = 'center'; g.fillStyle = '#8b8dad'; g.font = `600 44px ${F}`;
+  g.fillText('⏱️ 딱 10초 챌린지', W/2, 130);
+  g.font = `160px ${F}`; g.fillText(T.emoji, W/2, 420);
+  g.fillStyle = tier <= 2 ? '#5cf2a6' : tier >= 4 ? '#ff6b8b' : '#ffd84d';
+  g.font = `800 230px ${F}`; g.fillText(v.toFixed(2), W/2, 690);
+  g.fillStyle = '#f4f4ff'; g.font = `700 50px ${F}`; g.fillText(sideText(d).split(' · ')[0], W/2, 790);
+  g.font = `800 88px ${F}`; g.fillText(T.title, W/2, 940);
+  g.fillStyle = '#8b8dad'; g.font = `500 40px ${F}`; g.fillText(T.desc, W/2, 1010, W - 120);
+  g.fillStyle = '#ffd84d'; g.font = `700 44px ${F}`; g.fillText('나보다 정확할 자신 있어?', W/2, 1180);
+  g.fillStyle = '#55577a'; g.font = `500 34px ${F}`; g.fillText('perteacher.github.io/lab-a/ttak10', W/2, 1260);
+  return c;
+}
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
+$('saveBtn').addEventListener('click', async () => {
+  if (!lastResult) return;
+  const c = drawCard();
+  c.toBlob(async blob => {
+    if (!blob) return;
+    const file = new File([blob], 'ttak10.png', {type:'image/png'});
+    try {
+      if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:'딱 10초'}); return; }
+    } catch(e){ if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ttak10.png';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('이미지를 저장했어요');
+  }, 'image/png');
+});
+$('shareBtn').addEventListener('click', async () => {
+  if (!lastResult) return;
+  const url = location.origin + location.pathname + '?t=' + lastResult.v.toFixed(2);
+  const text = `⏱️ 딱 10초 챌린지 — 나는 ${lastResult.v.toFixed(2)}초! (${TIERS[lastResult.tier].title}) 나보다 정확할 수 있어?`;
+  try { if (navigator.share) { await navigator.share({title:'딱 10초', text, url}); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('도전장 링크를 복사했어요'); }
+  catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
+});
+})();
+</script>
+</body>
+</html>
