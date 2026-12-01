@@ -107,7 +107,7 @@ function save(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 
 // ---------- 소리 ----------
 let ac = null;
-function audio(){ if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state==='suspended') ac.resume(); return ac; }
+function audio(){ if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state!=='running' && ac.state!=='closed') ac.resume(); return ac; }
 function beep(freq, dur=0.08, type='sine', vol=0.15, when=0){
   const a = audio(); if(!a) return;
   const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
@@ -202,7 +202,7 @@ function stop(){
   if (el < 0.5) return; // 시작 탭이 두 번 눌린 실수 무시
   cancelAnimationFrame(raf); state = 'done';
   const v = Math.round(el * 100) / 100;
-  const d = v - TARGET, err = Math.abs(d);
+  const d = Math.round((v - TARGET) * 100) / 100, err = Math.abs(d); // 부동소수점 오차로 경계값(10.05 등)이 한 단계 낮게 판정되던 문제 방지
   const tier = tierOf(err);
   lastResult = {v, d, err, tier};
   const isBest = !isFinite(best) || err < best;
