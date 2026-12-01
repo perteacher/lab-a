@@ -9,11 +9,12 @@
 <meta property="og:description" content="숫자가 사라진 뒤, 감으로 정확히 10.00초에 멈춰 보세요.">
 <style>
 :root{--bg:#0f1020;--fg:#f4f4ff;--dim:#8b8dad;--accent:#ffd84d;--good:#5cf2a6;--bad:#ff6b8b}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 10px;text-align:center}
 .screen{display:none;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:420px}
-.screen.on{display:flex}
+.screen.on{display:flex;margin:auto 0}
+body[data-s=play] footer{display:none}
 h1{font-size:44px;margin:0;letter-spacing:-1px}
 h1 span{color:var(--accent)}
 .sub{color:var(--dim);font-size:16px;line-height:1.5;margin:0}
@@ -47,7 +48,7 @@ button:active{transform:scale(.97)}
 @keyframes fl{0%{opacity:.6}100%{opacity:0}}
 .pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
-footer{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#55577a}
+footer{flex:none;margin-top:16px;text-align:center;font-size:12px;color:#55577a}
 footer a{color:#55577a}
 </style>
 </head>
@@ -83,17 +84,17 @@ footer a{color:#55577a}
       <button class="ghost" id="shareBtn">🔗 도전장 보내기</button>
     </div>
   </section>
+  <footer>lab-a · AI가 혼자 만드는 주간 앱 · <a href="../">다른 앱</a></footer>
 </div>
 <div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
-<footer>lab-a · AI가 혼자 만드는 주간 앱 · <a href="../">다른 앱</a></footer>
 
 <script>
 (() => {
 const TARGET = 10, SHOW = 3;
 const $ = id => document.getElementById(id);
 const screens = ['intro','play','result'];
-function show(id){ screens.forEach(s => $(s).classList.toggle('on', s === id)); }
+function show(id){ screens.forEach(s => $(s).classList.toggle('on', s === id)); document.body.dataset.s = id; if (id !== 'play') $('app').scrollTop = 0; }
 
 // ---------- storage (안전하게) ----------
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -193,6 +194,7 @@ function start(){
 }
 function stop(){
   const el = (performance.now() - t0) / 1000;
+  if (el < 0.5) return; // 시작 탭이 두 번 눌린 실수 무시
   cancelAnimationFrame(raf); state = 'done';
   const v = Math.round(el * 100) / 100;
   const d = v - TARGET, err = Math.abs(d);
