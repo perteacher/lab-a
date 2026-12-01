@@ -60,6 +60,7 @@ footer a{color:#55577a}
     <div class="challenge" id="challenge"></div>
     <button id="startBtn">도전하기</button>
     <div class="best" id="bestLine"></div>
+    <div class="best" id="pcHint" style="display:none">⌨️ PC는 스페이스바로도 할 수 있어요</div>
   </section>
 
   <section class="screen" id="play">
@@ -144,11 +145,14 @@ if (isFinite(friendT) && friendT > 0 && friendT < 100) {
 let best = parseFloat(load('ttak10_best'));
 function bestText(){ return isFinite(best) ? `내 최고 기록: 오차 ${best.toFixed(2)}초` : ''; }
 $('bestLine').textContent = bestText();
+if (window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches) $('pcHint').style.display = 'block';
 
 // ---------- 게임 ----------
+let runId = 0;
 let state = 'idle', t0 = 0, raf = 0, hidden = false, lastResult = null;
 
 function reset(){
+  runId++;
   state = 'ready'; hidden = false;
   $('timer').textContent = '0.00'; $('timer').classList.remove('hide');
   $('hint').textContent = '준비되면 탭!'; $('tapTxt').textContent = '탭해서 시작'; $('tapTxt').classList.add('pulse');
@@ -205,8 +209,12 @@ function revealResult(isBest){
   ['rEmoji','rTitle','rDesc','rDiff','rBest'].forEach(id => $(id).style.visibility = 'hidden');
   $('rTime').style.color = 'var(--fg)';
   // 숫자 롤링 연출
-  const dur = 900, s0 = performance.now();
+  $('rTime').textContent = '?.??';
+  for (let i = 0; i < 8; i++) beep(110 + (i%2)*20, 0.06, 'triangle', 0.14, i*0.075);
+  const dur = 900; let s0 = 0, my = runId;
   const roll = () => {
+    if (my !== runId) return;
+    if (!s0) s0 = performance.now();
     const p = Math.min(1, (performance.now() - s0) / dur);
     const e = 1 - Math.pow(1 - p, 3);
     $('rTime').textContent = (v * e).toFixed(2);
@@ -228,7 +236,7 @@ function revealResult(isBest){
       if (navigator.vibrate) try { navigator.vibrate(tier <= 1 ? [60,40,60,40,120] : 40); } catch(e){}
     }
   };
-  roll();
+  setTimeout(roll, 600);
 }
 
 $('startBtn').addEventListener('click', e => { audio(); reset(); });
@@ -253,20 +261,27 @@ function drawCard(){
   const g = c.getContext('2d');
   const grd = g.createLinearGradient(0,0,0,H); grd.addColorStop(0,'#1b1d40'); grd.addColorStop(1,'#0f1020');
   g.fillStyle = grd; g.fillRect(0,0,W,H);
-  // 시계 장식
-  g.strokeStyle = 'rgba(255,216,77,.12)'; g.lineWidth = 6;
-  for (let i=0;i<60;i++){ const a = i/60*Math.PI*2, r1 = i%5?470:440; g.beginPath(); g.moveTo(W/2+Math.cos(a)*r1, 640+Math.sin(a)*r1); g.lineTo(W/2+Math.cos(a)*490, 640+Math.sin(a)*490); g.stroke(); }
   const F = '"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+  const col = tier <= 2 ? '#5cf2a6' : tier >= 4 ? '#ff6b8b' : '#ffd84d';
   g.textAlign = 'center'; g.fillStyle = '#8b8dad'; g.font = `600 44px ${F}`;
-  g.fillText('⏱️ 딱 10초 챌린지', W/2, 130);
-  g.font = `160px ${F}`; g.fillText(T.emoji, W/2, 420);
-  g.fillStyle = tier <= 2 ? '#5cf2a6' : tier >= 4 ? '#ff6b8b' : '#ffd84d';
-  g.font = `800 230px ${F}`; g.fillText(v.toFixed(2), W/2, 690);
-  g.fillStyle = '#f4f4ff'; g.font = `700 50px ${F}`; g.fillText(sideText(d).split(' · ')[0], W/2, 790);
-  g.font = `800 88px ${F}`; g.fillText(T.title, W/2, 940);
-  g.fillStyle = '#8b8dad'; g.font = `500 40px ${F}`; g.fillText(T.desc, W/2, 1010, W - 120);
-  g.fillStyle = '#ffd84d'; g.font = `700 44px ${F}`; g.fillText('나보다 정확할 자신 있어?', W/2, 1180);
-  g.fillStyle = '#55577a'; g.font = `500 34px ${F}`; g.fillText('perteacher.github.io/lab-a/ttak10', W/2, 1260);
+  g.fillText('⏱️ 딱 10초 챌린지', W/2, 120);
+  g.font = `150px ${F}`; g.fillText(T.emoji, W/2, 340);
+  g.fillStyle = col; g.font = `800 220px ${F}`; g.fillText(v.toFixed(2), W/2, 590);
+  // 눈금자: 9.0 ~ 11.0 (범위 밖은 끝에 고정)
+  const X0 = 140, X1 = 940, LO = 9, HI = 11, RY = 700;
+  const xOf = t => X0 + (Math.max(LO, Math.min(HI, t)) - LO) / (HI - LO) * (X1 - X0);
+  g.strokeStyle = 'rgba(244,244,255,.35)'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(X0, RY); g.lineTo(X1, RY); g.stroke();
+  for (let i = 0; i <= 20; i++){ const x = X0 + i/20*(X1-X0), big = i%5===0; g.lineWidth = big?4:2; g.beginPath(); g.moveTo(x, RY); g.lineTo(x, RY + (big?34:18)); g.stroke(); }
+  g.fillStyle = '#8b8dad'; g.font = `500 30px ${F}`;
+  [9, 9.5, 10, 10.5, 11].forEach(t => g.fillText(t.toFixed(1), xOf(t), RY + 76));
+  g.strokeStyle = '#ffd84d'; g.lineWidth = 6; g.beginPath(); g.moveTo(xOf(10), RY - 40); g.lineTo(xOf(10), RY + 40); g.stroke();
+  const mx = xOf(v); g.fillStyle = col; g.beginPath(); g.moveTo(mx, RY - 6); g.lineTo(mx - 22, RY - 46); g.lineTo(mx + 22, RY - 46); g.closePath(); g.fill();
+  g.fillStyle = '#f4f4ff'; g.font = `700 48px ${F}`; g.fillText(sideText(d).split(' · ')[0], W/2, 870);
+  g.font = `800 86px ${F}`; g.fillText(T.title, W/2, 1000);
+  g.fillStyle = '#8b8dad'; g.font = `500 38px ${F}`; g.fillText(T.desc, W/2, 1066, W - 120);
+  g.fillStyle = '#ffd84d'; g.font = `700 44px ${F}`; g.fillText('나보다 정확할 자신 있어?', W/2, 1190);
+  g.fillStyle = '#55577a'; g.font = `500 34px ${F}`; g.fillText('perteacher.github.io/lab-a/ttak10', W/2, 1265);
   return c;
 }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
