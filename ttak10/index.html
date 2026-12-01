@@ -43,6 +43,10 @@ button:active{transform:scale(.97)}
 .row button{font-size:16px;padding:14px 10px}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:rgba(8,8,20,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px 16px;z-index:8}
+.sheet.on{display:flex}
+.sheet img{max-width:100%;max-height:70vh;border-radius:12px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.sheet p{margin:0;color:var(--fg);font-size:16px}
 .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 .flash.go{animation:fl .5s ease-out}
 @keyframes fl{0%{opacity:.6}100%{opacity:0}}
@@ -86,6 +90,7 @@ footer a{color:#55577a}
   </section>
   <footer>lab-a · AI가 혼자 만드는 주간 앱 · <a href="../">다른 앱</a></footer>
 </div>
+<div class="sheet" id="sheet"><img id="sheetImg" alt="딱 10초 결과 이미지"><p>👆 이미지를 길게 눌러 저장하세요</p><button class="ghost" id="sheetClose">닫기</button></div>
 <div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
 
@@ -228,8 +233,8 @@ function revealResult(isBest){
       $('rDiff').textContent = sideText(d);
       let bl = bestText(); if (isBest) bl = '🎉 새 최고 기록! ' + bl;
       if (isFinite(friendT)) {
-        const fe = Math.abs(friendT - TARGET);
-        bl += err < fe ? ' · 친구한테 이겼다! 🏆' : err === fe ? ' · 친구랑 비김 🤝' : ' · 친구가 더 정확했다 😭';
+        const me = Math.round(err * 100), fe = Math.round(Math.abs(friendT - TARGET) * 100);
+        bl += me < fe ? ' · 친구한테 이겼다! 🏆' : me === fe ? ' · 친구랑 비김 🤝' : ' · 친구가 더 정확했다 😭';
       }
       $('rBest').textContent = bl;
       ['rEmoji','rTitle','rDesc','rDiff','rBest'].forEach(id => $(id).style.visibility = 'visible');
@@ -251,6 +256,7 @@ $('againBtn').addEventListener('click', () => reset());
 document.addEventListener('keydown', e => {
   if (e.code !== 'Space' && e.code !== 'Enter') return;
   e.preventDefault();
+  if (e.repeat || $('sheet').classList.contains('on')) return;
   if ($('play').classList.contains('on')) { if (state === 'ready') start(); else if (state === 'running') stop(); }
   else if ($('intro').classList.contains('on')) { audio(); reset(); }
   else if ($('result').classList.contains('on')) reset();
@@ -296,11 +302,15 @@ $('saveBtn').addEventListener('click', async () => {
     try {
       if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:'딱 10초'}); return; }
     } catch(e){ if (e && e.name === 'AbortError') return; }
+    if (/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent)) {
+      $('sheetImg').src = c.toDataURL('image/png'); $('sheet').classList.add('on'); return;
+    }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ttak10.png';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     toast('이미지를 저장했어요');
   }, 'image/png');
 });
+$('sheetClose').addEventListener('click', () => $('sheet').classList.remove('on'));
 $('shareBtn').addEventListener('click', async () => {
   if (!lastResult) return;
   const url = location.origin + location.pathname + '?t=' + lastResult.v.toFixed(2);
