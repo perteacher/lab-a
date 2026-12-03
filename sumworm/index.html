@@ -318,7 +318,10 @@ function flashText(t, col){ const o = $('overlay'); o.textContent = t; o.style.c
 function cellAt(x, y, strict){
   const c = Math.floor(x / cs), r = Math.floor(y / cs);
   if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
-  if (strict) { const dx = x - (c + .5) * cs, dy = y - (r + .5) * cs; if (dx * dx + dy * dy > (cs * .44) ** 2) return null; }
+  if (strict) { // 대각선으로 그을 때 옆 칸이 잘못 끼지 않게: 직교 이웃은 칸 중심 가까이(.38), 대각 이웃은 넉넉하게(.47)
+    const last = path[path.length - 1], diag = last && Math.abs(last[0] - r) === 1 && Math.abs(last[1] - c) === 1;
+    const dx = x - (c + .5) * cs, dy = y - (r + .5) * cs; if (dx * dx + dy * dy > (cs * (diag ? .47 : .38)) ** 2) return null;
+  }
   return [r, c];
 }
 function touchCell(rc){
@@ -342,9 +345,14 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   if (e.pointerId !== pointerId || state !== 'play') return;
   e.preventDefault();
-  const [x, y] = evPos(e), [px, py] = lastPt, d = Math.hypot(x - px, y - py), n = Math.max(1, Math.ceil(d / (cs * .2)));
-  for (let i = 1; i <= n; i++) touchCell(cellAt(px + (x - px) * i / n, py + (y - py) * i / n, true));
-  lastPt = [x, y];
+  // 빠르게 그을 때 중간 좌표가 빠져 꺾인 길이 대각선으로 잘리지 않게, 합쳐진 이벤트까지 모두 사용
+  let evs = []; try { evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; } catch(_){}
+  if (!evs.length) evs = [e];
+  for (const ev of evs) {
+    const [x, y] = evPos(ev), [px, py] = lastPt, d = Math.hypot(x - px, y - py), n = Math.max(1, Math.ceil(d / (cs * .2)));
+    for (let i = 1; i <= n; i++) touchCell(cellAt(px + (x - px) * i / n, py + (y - py) * i / n, true));
+    lastPt = [x, y];
+  }
 });
 function endDrag(e){
   if (e.pointerId !== pointerId) return;
