@@ -52,6 +52,29 @@ button:active{transform:scale(.97)}
 @keyframes fl{0%{opacity:.6}100%{opacity:0}}
 .pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.linkbtn{background:none;color:var(--dim);font-size:15px;font-weight:600;padding:8px;width:auto;text-decoration:underline;text-underline-offset:3px}
+.modal{position:fixed;inset:0;background:rgba(8,8,20,.96);display:none;align-items:center;justify-content:center;padding:16px;z-index:7;overflow-y:auto}
+.modal.on{display:flex}
+.box{width:100%;max-width:400px;background:#1a1c3a;border:1px solid #2f3166;border-radius:18px;padding:18px 16px;display:flex;flex-direction:column;gap:12px;text-align:left;margin:auto 0}
+.box h2{margin:0;font-size:22px;text-align:center}
+.box label{font-size:14px;color:var(--dim);display:flex;flex-direction:column;gap:6px}
+.box input{font:inherit;font-size:18px;padding:12px;border-radius:12px;border:1px solid #3a3d78;background:#0f1020;color:var(--fg);-webkit-user-select:text;user-select:text;width:100%}
+.box .note{font-size:13px;color:var(--dim);line-height:1.5;margin:0}
+.box .err{font-size:14px;color:var(--bad);min-height:18px;margin:0}
+.box button{max-width:none}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;padding:10px;font-size:15px;background:#24264a;color:var(--fg)}
+.tabs button.on{background:var(--accent);color:#222}
+.rank{list-style:none;margin:0;padding:0;max-height:52vh;overflow-y:auto;font-variant-numeric:tabular-nums}
+.rank li{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid #2a2c58;font-size:16px}
+.rank li .n{width:28px;text-align:center;font-weight:800;color:var(--dim)}
+.rank li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank li .sc{font-weight:700}
+.rank li.me{background:#2a2350;border-radius:10px}
+.rank .msg{justify-content:center;color:var(--dim);border:0;padding:24px 6px;text-align:center}
+.clsrow{display:flex;gap:8px}
+.clsrow input{flex:1}
+.clsrow button{width:auto;padding:10px 14px;font-size:15px}
 footer{flex:none;margin-top:16px;text-align:center;font-size:12px;color:#55577a}
 footer a{color:#55577a}
 </style>
@@ -66,6 +89,7 @@ footer a{color:#55577a}
     <button id="startBtn">도전하기</button>
     <div class="best" id="bestLine"></div>
     <div class="best" id="pcHint" style="display:none">⌨️ PC는 스페이스바로도 할 수 있어요</div>
+    <button class="linkbtn" id="rankOpen1">🏆 온라인 순위 보기</button>
   </section>
 
   <section class="screen" id="play">
@@ -87,10 +111,40 @@ footer a{color:#55577a}
       <button class="ghost" id="saveBtn">📸 결과 저장</button>
       <button class="ghost" id="shareBtn">🔗 도전장 보내기</button>
     </div>
+    <div class="row">
+      <button class="ghost" id="regBtn">🏆 순위 등록</button>
+      <button class="ghost" id="rankOpen2">📋 순위 보기</button>
+    </div>
   </section>
   <footer>lab-a · AI가 혼자 만드는 주간 앱 · <a href="../">다른 앱</a></footer>
 </div>
 <div class="sheet" id="sheet"><img id="sheetImg" alt="딱 10초 결과 이미지"><p>👆 이미지를 길게 눌러 저장하세요</p><button class="ghost" id="sheetClose">닫기</button></div>
+<div class="modal" id="regModal">
+  <div class="box">
+    <h2>🏆 순위 등록</h2>
+    <div style="text-align:center;font-size:15px" id="regScore"></div>
+    <label>닉네임 (10자 이내)
+      <input id="nameIn" maxlength="10" autocomplete="off" placeholder="예: 시간요정">
+    </label>
+    <label>반 코드 (선택 · 같은 코드끼리 '우리 반' 순위)
+      <input id="clsIn" maxlength="10" autocomplete="off" placeholder="예: 2반 / 선생님이 정한 코드">
+    </label>
+    <p class="note">⚠️ 실명 말고 <b>별명</b>을 써 주세요. 등록한 기록은 모두에게 보이고, 지우거나 고칠 수 없어요. 닉네임·반 코드·기록만 저장돼요.</p>
+    <p class="err" id="regErr"></p>
+    <button id="regSend">등록하기</button>
+    <button class="ghost" id="regCancel">취소</button>
+  </div>
+</div>
+<div class="modal" id="rankModal">
+  <div class="box">
+    <h2>🏆 딱 10초 순위</h2>
+    <div class="tabs"><button id="tabAll" class="on">전체</button><button id="tabCls">우리 반</button></div>
+    <div class="clsrow" id="clsRow" style="display:none"><input id="clsView" maxlength="10" autocomplete="off" placeholder="반 코드 입력"><button id="clsGo">보기</button></div>
+    <ol class="rank" id="rankList"></ol>
+    <p class="note" style="text-align:center">오차가 작을수록 위로 · TOP 20</p>
+    <button class="ghost" id="rankClose">닫기</button>
+  </div>
+</div>
 <div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
 
@@ -204,10 +258,14 @@ function stop(){
   const v = Math.round(el * 100) / 100;
   const d = Math.round((v - TARGET) * 100) / 100, err = Math.abs(d); // 부동소수점 오차로 경계값(10.05 등)이 한 단계 낮게 판정되던 문제 방지
   const tier = tierOf(err);
-  lastResult = {v, d, err, tier};
+  lastResult = {v, d, err, tier, sent:false};
+  $('regBtn').style.display = err <= 5 ? '' : 'none'; // 비정상 값(오차 5초 초과)은 등록 불가
+  $('regBtn').textContent = '🏆 순위 등록';
   const isBest = !isFinite(best) || err < best;
   if (isBest) { best = err; save('ttak10_best', String(err)); }
   $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+  // 멈춤 탭의 뒤따르는 click이 결과 화면 버튼('한 번 더!' 등)에 꽂히지 않게 잠깐 잠금
+  $('result').style.pointerEvents = 'none'; setTimeout(() => { $('result').style.pointerEvents = ''; }, 600);
   revealResult(isBest);
 }
 function revealResult(isBest){
@@ -255,8 +313,9 @@ $('play').addEventListener('pointerdown', e => {
 $('againBtn').addEventListener('click', () => reset());
 document.addEventListener('keydown', e => {
   if (e.code !== 'Space' && e.code !== 'Enter') return;
+  if (e.target && e.target.tagName === 'INPUT') return;
   e.preventDefault();
-  if (e.repeat || $('sheet').classList.contains('on')) return;
+  if (e.repeat || $('sheet').classList.contains('on') || document.querySelector('.modal.on')) return;
   if ($('play').classList.contains('on')) { if (state === 'ready') start(); else if (state === 'running') stop(); }
   else if ($('intro').classList.contains('on')) { audio(); reset(); }
   else if ($('result').classList.contains('on')) reset();
@@ -319,6 +378,123 @@ $('shareBtn').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('도전장 링크를 복사했어요'); }
   catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
 });
+
+// ---------- 온라인 순위 (Firebase Realtime Database) ----------
+// 순위 등록 버튼을 누른 사람만 닉네임·반 코드·오차를 서버에 보냄. 게임 자체는 서버 없이 동작.
+const FB_CFG = {
+  apiKey: "AIzaSyAsPS3wQQHEiOmiIxlxtd9VGteMu9N0TmY",
+  authDomain: "ttak10.firebaseapp.com",
+  databaseURL: "https://ttak10-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ttak10",
+  storageBucket: "ttak10.firebasestorage.app",
+  messagingSenderId: "247996204830",
+  appId: "1:247996204830:web:9ee3422d25174f0c67eb0f"
+};
+const GAME_ID = 'ttak10', FB_VER = '10.12.2';
+let fbPromise = null;
+function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+function withTimeout(p, ms){ return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]); }
+function db(){
+  if (!fbPromise) {
+    fbPromise = withTimeout((async () => {
+      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-database-compat.js`);
+      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB_CFG);
+      return app.database();
+    })(), 10000).catch(e => { fbPromise = null; throw e; });
+  }
+  return fbPromise;
+}
+const scoresRef = d => d.ref(`games/${GAME_ID}/scores`);
+
+const BAD = ['시발','씨발','씨빨','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','븅신','좆','존나','졸라','개새','새끼','섀끼','지랄','ㅈㄹ','미친','미췬','엠창','느금','니애미','니엄마','애미','애비','닥쳐','꺼져','장애','찐따','틀딱','한남','김치녀','섹스','보지','자지','fuck','shit','bitch','sex','porn'];
+function clean(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
+function isBad(s){ const t = s.toLowerCase().replace(/[\s\d_.\-~!@#$%^&*()+=|\\/?,'"`:;<>\[\]{}·]/g, ''); return BAD.some(w => t.includes(w)); }
+function normCls(s){ return clean(s).replace(/\s+/g, '').toUpperCase().slice(0, 10); }
+
+let myKeys = []; try { myKeys = JSON.parse(load('ttak10_keys') || '[]'); } catch(e){ myKeys = []; }
+function openModal(id){ $(id).classList.add('on'); }
+function closeModal(id){ $(id).classList.remove('on'); }
+
+$('regBtn').addEventListener('click', () => {
+  if (!lastResult || lastResult.err > 5) return;
+  if (lastResult.sent) { openRank('all'); return; }
+  $('regScore').innerHTML = `이번 기록: <b>${lastResult.v.toFixed(2)}초</b> (오차 ${lastResult.err.toFixed(2)}초)`;
+  $('nameIn').value = load('ttak10_name') || '';
+  $('clsIn').value = load('ttak10_cls') || '';
+  $('regErr').textContent = ''; $('regSend').disabled = false; $('regSend').textContent = '등록하기';
+  openModal('regModal');
+});
+$('regCancel').addEventListener('click', () => closeModal('regModal'));
+$('regSend').addEventListener('click', async () => {
+  const r = lastResult; if (!r || r.sent) return;
+  const name = clean($('nameIn').value), cls = normCls($('clsIn').value);
+  if (!name) { $('regErr').textContent = '닉네임을 써 주세요.'; return; }
+  if (name.length > 10) { $('regErr').textContent = '닉네임은 10자까지예요.'; return; }
+  if (isBad(name) || isBad(cls)) { $('regErr').textContent = '쓸 수 없는 말이 들어 있어요. 다른 별명으로 해 주세요.'; return; }
+  save('ttak10_name', name); save('ttak10_cls', cls);
+  $('regSend').disabled = true; $('regSend').textContent = '등록 중…'; $('regErr').textContent = '';
+  try {
+    const d = await db();
+    const ref = scoresRef(d).push();
+    await withTimeout(ref.set({ name, score: Math.round(r.err * 100) / 100, ts: firebase.database.ServerValue.TIMESTAMP, cls }), 10000);
+    r.sent = true; myKeys.push(ref.key); myKeys = myKeys.slice(-50); save('ttak10_keys', JSON.stringify(myKeys));
+    $('regBtn').textContent = '✅ 등록 완료';
+    closeModal('regModal'); openRank('all');
+  } catch(e) {
+    $('regSend').disabled = false; $('regSend').textContent = '다시 시도';
+    $('regErr').textContent = '순위 서버 연결 안 됨 · 게임은 그대로 할 수 있어요.';
+  }
+});
+
+let rankTab = 'all', rankSeq = 0;
+function rankMsg(t){ $('rankList').innerHTML = ''; const li = document.createElement('li'); li.className = 'msg'; li.textContent = t; $('rankList').appendChild(li); }
+function renderRank(rows){
+  const ol = $('rankList'); ol.innerHTML = '';
+  if (!rows.length) { rankMsg('아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!'); return; }
+  rows.forEach((x, i) => {
+    const li = document.createElement('li'); if (myKeys.includes(x.key)) li.className = 'me';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = i < 3 ? ['🥇','🥈','🥉'][i] : String(i + 1);
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = x.name;
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = `±${x.score.toFixed(2)}초`;
+    li.append(n, nm, sc); ol.appendChild(li);
+  });
+}
+function rowsOf(snap){
+  const rows = [];
+  snap.forEach(c => { const v = c.val() || {}; if (typeof v.score === 'number' && typeof v.name === 'string' && v.score <= 5) rows.push({key: c.key, name: v.name.slice(0, 10), score: v.score, ts: v.ts || 0}); });
+  return rows.sort((a, b) => a.score - b.score || a.ts - b.ts).slice(0, 20);
+}
+async function loadRank(){
+  const my = ++rankSeq;
+  $('tabAll').classList.toggle('on', rankTab === 'all'); $('tabCls').classList.toggle('on', rankTab === 'cls');
+  $('clsRow').style.display = rankTab === 'cls' ? 'flex' : 'none';
+  let q;
+  try {
+    if (rankTab === 'cls') {
+      const code = normCls($('clsView').value);
+      if (!code) { rankMsg('반 코드를 입력하면 같은 코드로 등록한 친구들끼리 볼 수 있어요.'); return; }
+      save('ttak10_cls', code);
+      rankMsg('불러오는 중…');
+      const d = await db(); q = scoresRef(d).orderByChild('cls').equalTo(code);
+    } else {
+      rankMsg('불러오는 중…');
+      const d = await db(); q = scoresRef(d).orderByChild('score').limitToFirst(20);
+    }
+    const snap = await withTimeout(q.once('value'), 10000);
+    if (my === rankSeq) renderRank(rowsOf(snap));
+  } catch(e) { if (my === rankSeq) rankMsg('순위 서버 연결 안 됨 · 게임은 그대로 할 수 있어요.'); }
+}
+function openRank(tab){ rankTab = tab; $('clsView').value = load('ttak10_cls') || ''; openModal('rankModal'); loadRank(); }
+$('rankOpen1').addEventListener('click', () => openRank('all'));
+$('rankOpen2').addEventListener('click', () => openRank('all'));
+$('tabAll').addEventListener('click', () => { rankTab = 'all'; loadRank(); });
+$('tabCls').addEventListener('click', () => { rankTab = 'cls'; loadRank(); });
+$('clsGo').addEventListener('click', loadRank);
+$('clsView').addEventListener('keydown', e => { if (e.key === 'Enter') loadRank(); });
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('clsIn').focus(); });
+$('clsIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('regSend').click(); });
+$('rankClose').addEventListener('click', () => closeModal('rankModal'));
 })();
 </script>
 </body>
