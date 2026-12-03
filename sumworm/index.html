@@ -226,7 +226,9 @@ function search(target, mode, budget = 250000){
     }
     used[r][c] = false; path.pop();
   }
-  for (let r = 0; r < ROWS && !done; r++) for (let c = 0; c < COLS && !done; c++) dfs(r, c, grid[r][c].v);
+  const order = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) order.push([r, c]);
+  if (mode === 'hint') { mode = 'any'; order.sort(() => Math.random() - .5); } // 힌트는 매번 다른 자리에서
+  for (const [r, c] of order) { if (done) break; dfs(r, c, grid[r][c].v); }
   return best;
 }
 let shuffled = false;
@@ -304,12 +306,13 @@ function drawBoard(g, ox, oy, s, opts = {}){
 let state = 'intro', target = 10, score = 0, left = TIME, path = [], pathSum = 0, lastT = 0;
 let eaten = 0, longest = 0, combo = 0, maxCombo = 0, lastEat = -99, elapsed = 0, lastTick = 99;
 let parts = [], floats = [], shake = 0, pointerId = null, lastResult = null;
+let hint = null, hintT = 0, lastAct = 0; // 한동안 못 먹으면 시작 칸 하나만 살짝 반짝(막힌 친구도 손이 계속 바쁘게)
 function pathColor(){ return pathSum === target ? '#ffd84d' : pathSum > target ? '#ff7b7b' : '#7ee07e'; }
 
 function start(){
   audio();
   fillGrid(); target = pickTarget(0); score = 0; left = TIME; path = []; pathSum = 0; eaten = 0; longest = 0; combo = 0; maxCombo = 0; lastEat = -99; elapsed = 0; lastTick = 99;
-  parts = []; floats = []; lastResult = null;
+  parts = []; floats = []; lastResult = null; hint = null; lastAct = 0;
   show('play'); layout(); state = 'play';
   $('tgtNum').textContent = target; $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('bar').classList.remove('hurry');
   flashText('시작!', '#7ee07e');
@@ -388,6 +391,7 @@ function eat(){
     let spawn = -1;
     for (let r = ROWS - 1; r >= 0; r--) { const k = ROWS - 1 - r; grid[r][c] = col[k] || newCell(0, spawn--); }
   }
+  hint = null; lastAct = elapsed;
   shuffled = false; $('tgtNum').style.color = ''; // 먹을 때의 초록 글자색이 새 목표에 남지 않게
   const nt = pickTarget(target);
   if (shuffled) floats.push({ x: size / 2, y: size * .5, t: '🔀 판 섞기!', col: '#ffffff', life: 1, big: true });
@@ -408,6 +412,8 @@ function frame(now){
     if ($('tgtNum').textContent !== tl) { $('tgtNum').textContent = tl; $('tgtNum').style.color = path.length ? (pathSum === target ? '#1d7a1d' : pathSum > target ? '#c0392b' : '#2a2100') : ''; }
     $('barI').style.transform = `scaleX(${left / TIME})`;
     if (left <= 10) { $('bar').classList.add('hurry'); if (s !== lastTick && s > 0) { lastTick = s; sTick(); } }
+    if (!hint && !path.length && elapsed - lastAct > 8 && left > 3) { const h = search(target, 'hint', 40000); if (h) { hint = h[0]; hintT = 0; } else lastAct = elapsed; }
+    if (hint) hintT += dt;
     if (left <= 0) finish();
   }
   // 떨어지는 애니메이션
@@ -416,6 +422,11 @@ function frame(now){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size);
     const sx = shake ? (Math.random() - .5) * shake : 0; shake = Math.max(0, shake - dt * 60);
     drawBoard(ctx, sx, 0, size, { path, color: pathColor(), ghost: state === 'ending' ? lastResult && lastResult.ghost : null });
+    if (hint && state === 'play' && !path.length) { // 힌트: 시작 칸 테두리만 은은하게 깜빡(어디로 이을지는 스스로)
+      const [r, c] = hint, a = .35 + .35 * Math.sin(hintT * 5);
+      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(3, cs * .08);
+      rr(ctx, sx + c * cs + cs * .05, r * cs + cs * .05, cs * .9, cs * .9, cs * .24); ctx.stroke(); ctx.restore();
+    }
     if (path.length && state === 'play') { // 지렁이 머리 칸 모서리에 작은 합계 배지(숫자를 가리지 않게)
       const [r, c] = path[path.length - 1], bw = cs * .5, bh = cs * .34;
       const x = Math.min(size - bw - 2, (c + 1) * cs - bw * .55), y = Math.max(2, r * cs - bh * .45);
