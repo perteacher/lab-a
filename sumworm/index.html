@@ -37,7 +37,7 @@ button:disabled{opacity:.5}
 .tgt small{display:block;font-size:12px;font-weight:700;opacity:.75}
 .tgt b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
 .tgt.bump{animation:bump .4s}
-@keyframes bump{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.5);box-shadow:0 0 0 6px rgba(255,255,255,.85)}60%{box-shadow:0 0 0 10px rgba(255,216,77,0)}100%{transform:scale(1)}}
 .bar{width:100%;height:10px;border-radius:99px;background:#0c1810;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:var(--good);border-radius:99px;transform-origin:left}
 .bar.hurry i{background:var(--bad)}
@@ -102,7 +102,7 @@ body[data-s="play"] footer{display:none}
   <section class="screen" id="play" style="position:relative">
     <div class="hud" id="hud">
       <div class="box1">점수<b id="score">0</b></div>
-      <div class="tgt" id="tgt"><small>목표</small><b id="tgtNum">10</b></div>
+      <div class="tgt" id="tgt"><small id="tgtLbl">목표</small><b id="tgtNum">10</b></div>
       <div class="box1 box3">남은 시간<b id="time">2:00</b></div>
     </div>
     <div class="bar" id="bar"><i id="barI"></i></div>
@@ -229,11 +229,13 @@ function search(target, mode, budget = 250000){
   for (let r = 0; r < ROWS && !done; r++) for (let c = 0; c < COLS && !done; c++) dfs(r, c, grid[r][c].v);
   return best;
 }
+let shuffled = false;
 function pickTarget(prev){
   for (let tries = 0; tries < 6; tries++) {
     const opts = TARGETS.filter(t => t !== prev).sort(() => Math.random() - .5);
     for (const t of opts) if (search(t, 'any', 40000)) return t;
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c].v = rndNum(); // 만들 수 있는 게 없으면 섞기
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { grid[r][c].v = rndNum(); grid[r][c].y = r - ROWS; } // 만들 수 있는 게 없으면 섞기(위에서 새로 떨어지게)
+    shuffled = true;
   }
   return 10;
 }
@@ -309,7 +311,7 @@ function start(){
   fillGrid(); target = pickTarget(0); score = 0; left = TIME; path = []; pathSum = 0; eaten = 0; longest = 0; combo = 0; maxCombo = 0; lastEat = -99; elapsed = 0; lastTick = 99;
   parts = []; floats = []; lastResult = null;
   show('play'); layout(); state = 'play';
-  $('tgtNum').textContent = target; $('score').textContent = '0'; $('bar').classList.remove('hurry');
+  $('tgtNum').textContent = target; $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('bar').classList.remove('hurry');
   flashText('시작!', '#7ee07e');
   lastT = performance.now();
 }
@@ -386,8 +388,13 @@ function eat(){
     let spawn = -1;
     for (let r = ROWS - 1; r >= 0; r--) { const k = ROWS - 1 - r; grid[r][c] = col[k] || newCell(0, spawn--); }
   }
+  shuffled = false; $('tgtNum').style.color = ''; // 먹을 때의 초록 글자색이 새 목표에 남지 않게
   const nt = pickTarget(target);
-  if (nt !== target) { target = nt; $('tgtNum').textContent = target; const t = $('tgt'); t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump'); }
+  if (shuffled) floats.push({ x: size / 2, y: size * .5, t: '🔀 판 섞기!', col: '#ffffff', life: 1, big: true });
+  if (nt !== target) { // 목표가 바뀐 걸 첫 판에도 알아채게: 크게 튀고 '새 목표!' 라벨 1.2초
+    target = nt; $('tgtNum').textContent = target; const t = $('tgt'); t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump');
+    const lb = $('tgtLbl'); lb.textContent = '새 목표!'; clearTimeout(lb._h); lb._h = setTimeout(() => { lb.textContent = '목표'; }, 1200);
+  }
   $('score').textContent = score;
 }
 
@@ -418,7 +425,7 @@ function frame(now){
     parts = parts.filter(p => (p.life -= dt * 1.6) > 0);
     parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += cs * .012; ctx.globalAlpha = p.life; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, cs * .09 * (p.life + .3), 0, 7); ctx.fill(); });
     floats = floats.filter(f => (f.life -= dt * .9) > 0);
-    floats.forEach(f => { f.y -= dt * cs * .9; ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.fillStyle = f.col; ctx.font = `900 ${Math.round(cs * (f.big ? .55 : .36))}px ${F}`; ctx.textAlign = 'center'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4; ctx.strokeText(f.t, f.x, f.y); ctx.fillText(f.t, f.x, f.y); });
+    floats.forEach(f => { f.y -= dt * cs * .9; const fx = Math.max(cs * .95, Math.min(size - cs * .95, f.x)); /* 가장자리 칸에서 글자가 잘리지 않게 */ ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.fillStyle = f.col; ctx.font = `900 ${Math.round(cs * (f.big ? .55 : .36))}px ${F}`; ctx.textAlign = 'center'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4; ctx.strokeText(f.t, fx, f.y); ctx.fillText(f.t, fx, f.y); });
     ctx.globalAlpha = 1;
   }
   requestAnimationFrame(frame);
