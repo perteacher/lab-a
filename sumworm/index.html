@@ -79,6 +79,10 @@ button:disabled{opacity:.5}
 .rank li.me{background:#30502f;border-radius:10px}
 .rank .msg{justify-content:center;color:var(--dim);border:0;padding:24px 6px;text-align:center}
 .clsrow{display:flex;gap:8px}
+.chk{flex-direction:row!important;align-items:center;gap:10px!important;color:var(--fg)!important;font-size:15px!important}
+.chk input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.auto{font-size:13px;color:var(--dim);margin:-4px 0 0}
+.auto button{font-size:13px;padding:4px}
 .clsrow input{flex:1}
 .clsrow button{width:auto;padding:10px 14px;font-size:15px}
 footer{flex:none;margin:10px 0 14px;text-align:center;font-size:12px;color:#5d7a63}
@@ -126,6 +130,7 @@ body[data-s="play"] footer{display:none}
       <button class="ghost" id="regBtn">🏆 순위 등록</button>
       <button class="ghost" id="rankOpen2">📋 순위 보기</button>
     </div>
+    <div class="auto" id="autoLine" style="display:none">⚡ 자동 등록 켜짐 · <button class="linkbtn" id="autoOff">끄기</button></div>
     <div class="row">
       <button class="ghost" id="saveBtn">📸 결과 저장</button>
       <button class="ghost" id="shareBtn">🔗 친구에게</button>
@@ -144,6 +149,7 @@ body[data-s="play"] footer{display:none}
     <label>반 코드 (선택 · 같은 코드끼리 '우리 반' 순위)
       <input id="clsIn" maxlength="10" autocomplete="off" placeholder="예: 2반 / 선생님이 정한 코드">
     </label>
+    <label class="chk"><input type="checkbox" id="autoIn" checked> 다음 판부터 이 닉네임으로 자동 등록</label>
     <p class="note">⚠️ 실명 말고 <b>별명</b>을 써 주세요. 등록한 기록은 모두에게 보이고, 지우거나 고칠 수 없어요. 닉네임·반 코드·점수만 저장돼요.</p>
     <p class="err" id="regErr"></p>
     <button id="regSend">등록하기</button>
@@ -156,7 +162,7 @@ body[data-s="play"] footer{display:none}
     <div class="tabs"><button id="tabAll" class="on">전체</button><button id="tabCls">우리 반</button></div>
     <div class="clsrow" id="clsRow" style="display:none"><input id="clsView" maxlength="10" autocomplete="off" placeholder="반 코드 입력"><button id="clsGo">보기</button></div>
     <ol class="rank" id="rankList"></ol>
-    <p class="note" style="text-align:center">점수가 높을수록 위로 · TOP 20</p>
+    <p class="note" style="text-align:center">점수가 높을수록 위로 · TOP 20 · 같은 닉네임은 최고 기록 하나만</p>
     <button class="ghost" id="rankClose">닫기</button>
   </div>
 </div>
@@ -471,7 +477,7 @@ function showResult(){
     ? `마지막 판에 <b>${r.ghost.length}칸 지렁이</b>(합 ${r.target})가 숨어 있었어요! 🩷<br>먹었으면 <b>+${r.ghost.length * r.ghost.length * 10}점</b>…`
     : '마지막 판까지 깔끔하게 먹었어요!';
   $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = r.score > 0 && r.score <= MAX_SCORE ? '' : 'none';
-  state = 'result'; show('result');
+  state = 'result'; show('result'); autoSend();
   $('againBtn').disabled = true; setTimeout(() => { $('againBtn').disabled = false; }, 600);
 }
 $('startBtn').addEventListener('click', start);
@@ -547,7 +553,8 @@ $('shareBtn').addEventListener('click', async () => {
 });
 
 // ---------- 온라인 순위 (Firebase Realtime Database) ----------
-// 순위 등록 버튼을 누른 사람만 닉네임·반 코드·점수를 서버에 보냄. 게임 자체는 서버 없이 동작.
+// 순위 등록 버튼을 누른 사람(또는 그때 '자동 등록'을 켠 사람)만 닉네임·반 코드·점수를 서버에 보냄. 게임 자체는 서버 없이 동작.
+// 무료 요금제 동시 접속 100개 제한 때문에, 등록·조회가 끝나면 바로 연결을 끊음(goOffline).
 const FB_CFG = {
   apiKey: "AIzaSyAsPS3wQQHEiOmiIxlxtd9VGteMu9N0TmY",
   authDomain: "ttak10.firebaseapp.com",
@@ -573,6 +580,25 @@ function db(){
   return fbPromise;
 }
 const scoresRef = d => d.ref(`games/${GAME_ID}/scores`);
+let fbBusy = 0;
+async function fb(fn){ // 쓰는 동안만 연결, 끝나면 끊기(동시에 여러 개면 마지막 것이 끝날 때)
+  const d = await db(); fbBusy++; try { d.goOnline(); } catch(e){}
+  try { return await fn(d); } finally { if (--fbBusy === 0) { try { d.goOffline(); } catch(e){} } }
+}
+async function sendScore(r, name, cls){
+  await fb(async d => { const ref = scoresRef(d).push(); await withTimeout(ref.set({ name, score: r.score, ts: firebase.database.ServerValue.TIMESTAMP, cls }), 10000); r.sent = true; myKeys.push(ref.key); myKeys = myKeys.slice(-50); save('sumworm_keys', JSON.stringify(myKeys)); });
+}
+const autoOn = () => load('sumworm_auto') === '1' && !!clean(load('sumworm_name'));
+function syncAuto(){ $('autoLine').style.display = autoOn() && lastResult && lastResult.score > 0 ? '' : 'none'; }
+async function autoSend(){
+  const r = lastResult; syncAuto();
+  if (!r || r.sent || r.autoTried || !autoOn() || r.score <= 0 || r.score > MAX_SCORE) return;
+  r.autoTried = true; r.sending = true; $('regBtn').textContent = '⏳ 자동 등록 중…';
+  try { await sendScore(r, clean(load('sumworm_name')).slice(0, 10), normCls(load('sumworm_cls') || '')); if (lastResult === r) $('regBtn').textContent = '✅ 자동 등록됨'; }
+  catch(e){ if (lastResult === r) { $('regBtn').textContent = '🏆 순위 등록'; toast('순위 서버 연결 안 됨 · 직접 등록해 보세요'); } }
+  r.sending = false;
+}
+$('autoOff').addEventListener('click', () => { save('sumworm_auto', '0'); syncAuto(); toast('자동 등록을 껐어요. 다음부터는 직접 등록해요'); });
 const BAD = ['시발','씨발','씨빨','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','븅신','좆','존나','졸라','개새','새끼','섀끼','지랄','ㅈㄹ','미친','미췬','엠창','느금','니애미','니엄마','애미','애비','닥쳐','꺼져','장애','찐따','틀딱','한남','김치녀','섹스','보지','자지','fuck','shit','bitch','sex','porn'];
 function clean(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
 function isBad(s){ const t = s.toLowerCase().replace(/[\s\d_.\-~!@#$%^&*()+=|\\/?,'"`:;<>\[\]{}·]/g, ''); return BAD.some(w => t.includes(w)); }
@@ -582,11 +608,12 @@ function openModal(id){ $(id).classList.add('on'); }
 function closeModal(id){ $(id).classList.remove('on'); }
 
 $('regBtn').addEventListener('click', () => {
-  const r = lastResult; if (!r || r.score <= 0 || r.score > MAX_SCORE) return;
+  const r = lastResult; if (!r || r.score <= 0 || r.score > MAX_SCORE || r.sending) return;
   if (r.sent) { openRank('all'); return; }
   $('regScore').innerHTML = `이번 점수: <b>${r.score}점</b>`;
   $('nameIn').value = load('sumworm_name') || load('ttak10_name') || '';
   $('clsIn').value = load('sumworm_cls') || load('ttak10_cls') || '';
+  $('autoIn').checked = load('sumworm_auto') !== '0';
   $('regErr').textContent = ''; $('regSend').disabled = false; $('regSend').textContent = '등록하기';
   openModal('regModal');
 });
@@ -597,13 +624,12 @@ $('regSend').addEventListener('click', async () => {
   if (!name) { $('regErr').textContent = '닉네임을 써 주세요.'; return; }
   if (name.length > 10) { $('regErr').textContent = '닉네임은 10자까지예요.'; return; }
   if (isBad(name) || isBad(cls)) { $('regErr').textContent = '쓸 수 없는 말이 들어 있어요. 다른 별명으로 해 주세요.'; return; }
-  save('sumworm_name', name); save('sumworm_cls', cls);
+  save('sumworm_name', name); save('sumworm_cls', cls); save('sumworm_auto', $('autoIn').checked ? '1' : '0');
   $('regSend').disabled = true; $('regSend').textContent = '등록 중…'; $('regErr').textContent = '';
   try {
-    const d = await db(), ref = scoresRef(d).push();
-    await withTimeout(ref.set({ name, score: r.score, ts: firebase.database.ServerValue.TIMESTAMP, cls }), 10000);
-    r.sent = true; myKeys.push(ref.key); myKeys = myKeys.slice(-50); save('sumworm_keys', JSON.stringify(myKeys));
-    $('regBtn').textContent = '✅ 등록 완료';
+    await sendScore(r, name, cls);
+    $('regBtn').textContent = '✅ 등록 완료'; syncAuto();
+    if (autoOn()) toast('다음 판부터 자동으로 등록돼요');
     closeModal('regModal'); openRank('all');
   } catch(e) {
     $('regSend').disabled = false; $('regSend').textContent = '다시 시도';
@@ -616,7 +642,7 @@ function renderRank(rows){
   const ol = $('rankList'); ol.innerHTML = '';
   if (!rows.length) { rankMsg('아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!'); return; }
   rows.forEach((x, i) => {
-    const li = document.createElement('li'); if (myKeys.includes(x.key)) li.className = 'me';
+    const li = document.createElement('li'); if (x.mine) li.className = 'me';
     const n = document.createElement('span'); n.className = 'n'; n.textContent = i < 3 ? ['🥇','🥈','🥉'][i] : String(i + 1);
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = x.name;
     const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = `${x.score}점`;
@@ -626,7 +652,10 @@ function renderRank(rows){
 function rowsOf(snap){
   const rows = [];
   snap.forEach(c => { const v = c.val() || {}; if (typeof v.score === 'number' && typeof v.name === 'string' && v.score > 0 && v.score <= MAX_SCORE && Number.isInteger(v.score)) rows.push({ key: c.key, name: v.name.slice(0, 10), score: v.score, ts: v.ts || 0 }); });
-  return rows.sort((a, b) => b.score - a.score || a.ts - b.ts).slice(0, 20);
+  rows.sort((a, b) => b.score - a.score || a.ts - b.ts);
+  const seen = new Map(), out = []; // 같은 닉네임은 최고 기록 하나만(한 명이 순위표를 다 채우지 않게)
+  rows.forEach(x => { const k = x.name.trim(); if (seen.has(k)) { if (myKeys.includes(x.key)) seen.get(k).mine = true; return; } x.mine = myKeys.includes(x.key); seen.set(k, x); out.push(x); });
+  return out.slice(0, 20);
 }
 async function loadRank(){
   const my = ++rankSeq;
@@ -638,12 +667,12 @@ async function loadRank(){
       const code = normCls($('clsView').value);
       if (!code) { rankMsg('반 코드를 입력하면 같은 코드로 등록한 친구들끼리 볼 수 있어요.'); return; }
       save('sumworm_cls', code); rankMsg('불러오는 중…');
-      const d = await db(); q = scoresRef(d).orderByChild('cls').equalTo(code);
+      q = d => scoresRef(d).orderByChild('cls').equalTo(code);
     } else {
       rankMsg('불러오는 중…');
-      const d = await db(); q = scoresRef(d).orderByChild('score').endAt(MAX_SCORE).limitToLast(40);
+      q = d => scoresRef(d).orderByChild('score').endAt(MAX_SCORE).limitToLast(300); // 같은 닉네임 묶은 뒤에도 20명 채우게 넉넉히(기록 1건 약 90바이트)
     }
-    const snap = await withTimeout(q.once('value'), 10000);
+    const snap = await fb(d => withTimeout(q(d).once('value'), 10000));
     if (my === rankSeq) renderRank(rowsOf(snap));
   } catch(e) { if (my === rankSeq) rankMsg('순위 서버 연결 안 됨 · 게임은 그대로 할 수 있어요.'); }
 }
