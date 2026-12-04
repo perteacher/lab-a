@@ -285,26 +285,32 @@ function drawWorm(g, pts, w, color, eyes){
 function drawBoard(g, ox, oy, s, opts = {}){
   const c0 = s / COLS, pad = c0 * .07, path = opts.path || [];
   const inPath = new Set(path.map(([r, c]) => r * COLS + c));
+  const inGhost = new Set((opts.ghost || []).map(([r, c]) => r * COLS + c)); // 결과 화면: 놓친 지렁이 칸만 또렷하게, 나머지는 흐리게
   g.save(); g.translate(ox, oy);
   g.fillStyle = '#3a2a1c'; rr(g, 0, 0, s, s, c0 * .35); g.fill();
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const cell = grid[r][c]; if (!cell) continue;
     const y = (opts.still ? r : cell.y) * c0, x = c * c0;
     if (y < -c0) continue;
-    const on = inPath.has(r * COLS + c);
-    g.fillStyle = on ? '#ffffff' : TILE[cell.v - 1];
+    const on = inPath.has(r * COLS + c), gh = inGhost.has(r * COLS + c);
+    g.globalAlpha = inGhost.size && !gh ? .38 : 1;
+    g.fillStyle = on ? '#ffffff' : gh ? '#ffe3f3' : TILE[cell.v - 1];
     rr(g, x + pad, y + pad, c0 - pad * 2, c0 - pad * 2, c0 * .22); g.fill();
     g.fillStyle = 'rgba(0,0,0,.12)'; rr(g, x + pad, y + c0 - pad - c0 * .08, c0 - pad * 2, c0 * .08, c0 * .04); g.fill();
   }
+  g.globalAlpha = 1;
   const center = ([r, c]) => [c * c0 + c0 / 2, r * c0 + c0 / 2];
-  if (opts.ghost) { g.globalAlpha = .8; drawWorm(g, opts.ghost.map(center), c0 * .5, '#ff9ad5', true); g.globalAlpha = 1; }
+  if (opts.ghost) { g.globalAlpha = .55; drawWorm(g, opts.ghost.map(center), c0 * .42, '#ff7cc6', false); g.globalAlpha = 1; }
   if (path.length) drawWorm(g, path.map(center), c0 * .5, opts.color || '#7ee07e', true);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${Math.round(c0 * .5)}px ${F}`;
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const cell = grid[r][c]; if (!cell) continue;
     const y = (opts.still ? r : cell.y) * c0; if (y < -c0) continue;
-    g.fillStyle = '#4a2e14'; g.fillText(cell.v, c * c0 + c0 / 2, y + c0 / 2 + c0 * .03);
+    const gh = inGhost.has(r * COLS + c);
+    g.globalAlpha = inGhost.size && !gh ? .45 : 1;
+    g.fillStyle = gh ? '#7a1450' : '#4a2e14'; g.fillText(cell.v, c * c0 + c0 / 2, y + c0 / 2 + c0 * .03);
   }
+  g.globalAlpha = 1;
   g.restore();
 }
 
