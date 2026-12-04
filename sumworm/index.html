@@ -259,7 +259,7 @@ function layout(){
   cv.style.width = cv.style.height = size + 'px'; cv.width = cv.height = Math.round(size * dpr);
   $('hud').style.maxWidth = $('bar').style.maxWidth = size + 'px';
 }
-window.addEventListener('resize', () => { layout(); });
+window.addEventListener('resize', () => { const o = size; layout(); if (size !== o) dropDrag(); }); // 판 크기가 바뀌면(회전 등) 하던 드래그는 취소
 
 // ---------- 그리기 ----------
 function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -374,6 +374,10 @@ function endDrag(e){
   path = []; pathSum = 0;
 }
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+// 드래그 중 앱 전환·알림·화면 회전 등으로 손 뗌 신호를 놓치면 다음 터치가 영영 무시되던 문제 방지: 하던 드래그는 취소
+function dropDrag(){ if (pointerId === null) return; try { cv.releasePointerCapture(pointerId); } catch(_){} pointerId = null; path = []; pathSum = 0; }
+cv.addEventListener('lostpointercapture', e => { if (e.pointerId === pointerId) dropDrag(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) dropDrag(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 const PRAISE = { 4: '좋아!', 5: '길다!', 6: '꿈틀꿈틀!', 7: '왕지렁이!', 8: '대왕지렁이!!', 9: '전설의 지렁이!!!' };
