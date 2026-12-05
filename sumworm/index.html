@@ -402,11 +402,14 @@ function eat(){
     for (let i = 0; i < 7; i++) parts.push({ x: (c + .5) * cs, y: (r + .5) * cs, vx: (Math.random() - .5) * cs * .25, vy: (Math.random() - .8) * cs * .25, life: 1, col: TILE[grid[r][c].v - 1] });
     grid[r][c] = null;
   });
-  // 위에서 떨어지기
+  // 위에서 떨어지기. 긴 지렁이는 작은 수를 먹어 치워 판에 큰 수만 남기 쉬움(시뮬레이션: 15번 먹으면 만들 수 있는 최장 8칸→3.6칸)
+  // → 남은 칸 평균이 높으면 새 숫자를 작은 쪽으로 살짝 기울여, 긴 지렁이 전략이 중반에 막히지 않게(최장 약 6칸 유지)
+  let vs = 0, vn = 0; grid.forEach(row => row.forEach(cell => { if (cell) { vs += cell.v; vn++; } }));
+  const avg = vn ? vs / vn : 4, refill = () => avg > 4.6 ? Math.min(rndNum(), rndNum(), rndNum()) : avg > 4.2 ? Math.min(rndNum(), rndNum()) : rndNum();
   for (let c = 0; c < COLS; c++) {
     const col = []; for (let r = ROWS - 1; r >= 0; r--) if (grid[r][c]) col.push(grid[r][c]);
     let spawn = -1;
-    for (let r = ROWS - 1; r >= 0; r--) { const k = ROWS - 1 - r; grid[r][c] = col[k] || newCell(0, spawn--); }
+    for (let r = ROWS - 1; r >= 0; r--) { const k = ROWS - 1 - r; grid[r][c] = col[k] || newCell(refill(), spawn--); }
   }
   hint = null; lastAct = elapsed;
   shuffled = false; $('tgtNum').style.color = ''; // 먹을 때의 초록 글자색이 새 목표에 남지 않게
