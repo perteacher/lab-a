@@ -24,6 +24,7 @@ button.ghost{background:#24402e;color:var(--fg);font-size:16px;padding:14px 10px
 button:disabled{opacity:.5}
 .linkbtn{background:none;color:var(--dim);font-size:15px;font-weight:600;padding:8px;width:auto;text-decoration:underline;text-underline-offset:3px}
 .best{color:var(--dim);font-size:14px}
+#rBest span{display:inline-block}#rBest span+span::before{content:'·';margin:0 6px;opacity:.6}#rBest.near span:first-child{color:#ffb35c;font-weight:700}@media(max-width:520px){#rBest span{display:block}#rBest span+span::before{content:none}}
 .row{display:flex;gap:10px;width:100%;max-width:320px}
 .row button{flex:1}
 .row .linkbtn{flex:none}
@@ -478,7 +479,13 @@ function showResult(){
   const r = lastResult, T = titleOf(r.score);
   $('rTitle').textContent = `${T[1]} ${T[2]}`;
   $('rScore').textContent = r.score;
-  $('rBest').textContent = r.isBest && r.score > 0 ? '🎉 내 최고 기록!' : `내 최고 기록 ${r.best}점`;
+  // "아깝다"가 보이게: 최고 기록에 가까우면 남은 점수를, 아니면 다음 칭호까지 남은 점수를
+  const gap = r.best - r.score, nx = TITLES.find(x => x[0] > r.score), rb = $('rBest');
+  const a = r.isBest && r.score > 0 ? '🎉 내 최고 기록!' : !r.best ? '' : gap === 0 ? '😲 최고 기록과 동점!'
+    : gap <= Math.max(100, r.best * .15) ? `😣 최고 기록 ${r.best}점까지 딱 ${gap}점!` : `내 최고 기록 ${r.best}점`;
+  rb.textContent = ''; rb.classList.toggle('near', /^😣|^😲/.test(a));
+  if (a) { const s1 = document.createElement('span'); s1.textContent = a; rb.appendChild(s1); }
+  if (nx) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = `다음 칭호 ${nx[1]}까지 ${nx[0] - r.score}점`; rb.appendChild(s2); }
   $('sCnt').textContent = r.eaten; $('sLong').textContent = r.longest ? r.longest + '칸' : '-'; $('sCombo').textContent = r.maxCombo;
   const m = Math.round(Math.min(300, window.innerWidth - 60, window.innerHeight * (window.innerWidth > window.innerHeight ? .25 : .34))), mini = $('mini'), d = Math.min(window.devicePixelRatio || 1, 2.5);
   mini.style.width = mini.style.height = m + 'px'; mini.width = mini.height = Math.round(m * d);
