@@ -58,8 +58,9 @@ button:disabled{opacity:.5}
 .miss{margin:0;font-size:15px;color:var(--fg);line-height:1.5;max-width:340px}
 .miss b{color:var(--accent)}
 #mini{border-radius:14px;background:var(--soil)}
-.overlay{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:44px;font-weight:900;pointer-events:none;text-shadow:0 4px 18px rgba(0,0,0,.6);opacity:0}
+.overlay{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:min(44px,11vw);white-space:nowrap;font-weight:900;pointer-events:none;text-shadow:0 4px 18px rgba(0,0,0,.6);opacity:0}
 .overlay.on{animation:ov 1s ease-out forwards}
+.overlay.mini{font-size:min(24px,6.5vw);width:max-content;margin:0 auto;padding:4px 14px;border-radius:999px;background:rgba(10,20,14,.88);box-shadow:0 0 0 2px currentColor;text-shadow:none}
 @keyframes ov{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}70%{opacity:1;transform:scale(1)}100%{opacity:0}}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
@@ -344,7 +345,10 @@ function start(){
   flashText('시작!', '#7ee07e');
   lastT = performance.now();
 }
-function flashText(t, col){ const o = $('overlay'); o.textContent = t; o.style.color = col; o.classList.remove('on'); void o.offsetWidth; o.classList.add('on'); }
+function flashText(t, col, mini){ // mini: 게임 중 '돌파' 알림은 판 위 경계(시간 막대 자리)에 작은 알약으로(칸 숫자를 가리지 않게)
+  const o = $('overlay'); o.textContent = t; o.style.color = col; o.classList.toggle('mini', !!mini);
+  o.style.top = mini ? Math.max(0, $('board').offsetTop - 22) + 'px' : '';
+  o.classList.remove('on'); void o.offsetWidth; o.classList.add('on'); }
 
 function cellAt(x, y, strict){
   const c = Math.floor(x / cs), r = Math.floor(y / cs);
@@ -435,13 +439,13 @@ function eat(){
     const lb = $('tgtLbl'); lb.textContent = '새 목표!'; clearTimeout(lb._h); lb._h = setTimeout(() => { lb.textContent = '목표'; }, 1200);
   }
   if (rival && !rivalBeaten && score > rival) { // 게임 중 친구 점수를 넘는 순간
-    rivalBeaten = true; flashText('🥊 친구 기록 돌파!', '#ffb35c');
+    rivalBeaten = true; flashText('🥊 친구 기록 돌파!', '#ffb35c', true);
     [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'triangle', .11, .3 + .07 * i));
   }
   if (bestAtStart && !bestBeaten && score > bestAtStart) { // 게임 중 내 최고 기록을 넘는 순간(친구 돌파와 같은 순간이면 친구 문구 우선)
     bestBeaten = true;
     if (!(rivalBeaten && rival && score - pts <= rival)) {
-      flashText('🏆 최고 기록 돌파!', '#ffd84d');
+      flashText('🏆 최고 기록 돌파!', '#ffd84d', true);
       [659, 784, 988, 1319].forEach((f, i) => tone(f, .14, 'triangle', .11, .3 + .07 * i));
     }
   }
