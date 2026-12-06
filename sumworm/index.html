@@ -479,13 +479,16 @@ const TITLES = [
 ];
 function titleOf(s){ let t = TITLES[0]; TITLES.forEach(x => { if (s >= x[0]) t = x; }); return t; }
 function finish(){
-  state = 'ending'; path = []; pointerId = null; sEnd();
+  // 버저비터: 시간이 끝나는 순간 손에 쥔 지렁이가 목표와 딱 맞으면 먹은 걸로(손 떼기 직전에 끝나 억울하지 않게)
+  const buzzer = state === 'play' && path.length >= 2 && pathSum === target;
+  if (buzzer) eat();
+  state = 'ending'; path = []; pathSum = 0; pointerId = null; sEnd();
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c].y = r;
   const ghost = search(target, 'best');
   const prev = +(load('sumworm_best') || 0), isBest = score > prev;
   if (isBest) save('sumworm_best', String(score));
   lastResult = { score, eaten, longest, maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
-  flashText('끝!', '#ffd84d');
+  flashText(buzzer ? '⏰ 버저비터!' : '끝!', buzzer ? '#ff9ad5' : '#ffd84d');
   setTimeout(showResult, 1300);
 }
 function showResult(){
