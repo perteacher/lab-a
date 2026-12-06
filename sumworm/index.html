@@ -97,6 +97,7 @@ footer{flex:none;margin:10px 0 14px;text-align:center;font-size:12px;color:#5d7a
 footer a{color:#5d7a63}
 body[data-s="play"] footer{display:none}
 @media (orientation:landscape) and (max-height:820px){#result{gap:8px;padding-top:12px}.res-score{font-size:60px}}
+@media (orientation:portrait) and (max-height:620px){#result{gap:7px;padding-top:10px;padding-bottom:10px}.res-title{font-size:21px}.res-score{font-size:54px}.vs{font-size:13px;padding:4px 10px}.stats div{padding:5px 4px}.stats b{font-size:18px}.miss{font-size:13px;line-height:1.35}#result button{padding:12px 16px}#result button.ghost{padding:10px 8px}}
 </style>
 </head>
 <body data-s="intro">
@@ -528,13 +529,18 @@ function showResult(){
   rv.textContent = !rival ? '' : dv > 0 ? `🥊 친구(${rival}점)를 ${dv}점 차로 이겼어요!` : dv === 0 ? `🥊 친구(${rival}점)와 동점!` : `🥊 친구(${rival}점)까지 ${-dv}점 모자라요`;
   $('sCnt').textContent = r.eaten; $('sLong').textContent = r.longest ? r.longest + '칸' : '-'; $('sCombo').textContent = r.maxCombo;
   const m = Math.round(Math.min(300, window.innerWidth - 60, window.innerHeight * (window.innerWidth > window.innerHeight ? .25 : .34) - (rival ? 44 : 0))), mini = $('mini'), d = Math.min(window.devicePixelRatio || 1, 2.5);
-  mini.style.width = mini.style.height = m + 'px'; mini.width = mini.height = Math.round(m * d);
-  const g = mini.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); drawBoard(g, 0, 0, m, { ghost: r.ghost, still: true });
+  const drawMini = m => { mini.style.width = mini.style.height = m + 'px'; mini.width = mini.height = Math.round(m * d);
+    const g = mini.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); drawBoard(g, 0, 0, m, { ghost: r.ghost, still: true }); };
+  drawMini(m);
   $('rMiss').innerHTML = r.ghost
     ? `마지막 판에 <b>${r.ghost.length}칸 지렁이</b>(합 ${r.target})가 숨어 있었어요! 🩷<br>먹었으면 <b>+${r.ghost.length * r.ghost.length * 10}점</b>…`
     : '마지막 판까지 깔끔하게 먹었어요!';
   $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = r.score > 0 && r.score <= MAX_SCORE ? '' : 'none';
   state = 'result'; show('result'); autoSend();
+  { // 작은 폰·앱 안 브라우저(세로 560px대)에서도 '한 판 더'가 첫 화면 안에 보이게: 넘치는 만큼 미니 판만 줄임
+    const over = $('againBtn').getBoundingClientRect().bottom + 12 - window.innerHeight;
+    if (over > 0) drawMini(Math.max(140, m - Math.ceil(over)));
+  }
   $('againBtn').disabled = true; setTimeout(() => { $('againBtn').disabled = false; }, 600);
 }
 $('startBtn').addEventListener('click', start);
