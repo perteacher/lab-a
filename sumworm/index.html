@@ -368,7 +368,9 @@ function touchCell(rc){
 let lastPt = null;
 function evPos(e){ const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
 cv.addEventListener('pointerdown', e => {
-  if (state !== 'play' || pointerId !== null) return;
+  if (state !== 'play') return;
+  // 다른 손가락·손바닥이 먼저 판에 닿아 가만히 있으면(한 칸만 잡힌 상태) 새로 닿은 손가락이 이어받음 — 태블릿을 쥔 손이 판 구석을 눌러도 긋기가 막히지 않게
+  if (pointerId !== null) { if (path.length > 1) return; try { cv.releasePointerCapture(pointerId); } catch(_){} }
   e.preventDefault(); pointerId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch(_){}
   const [x, y] = evPos(e); path = []; pathSum = 0; lastPt = [x, y]; touchCell(cellAt(x, y, false));
 });
