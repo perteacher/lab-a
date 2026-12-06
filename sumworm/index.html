@@ -558,9 +558,15 @@ function drawCard(){
   g.fillStyle = '#ffd84d'; g.font = `900 190px ${F}`; g.fillText(r.score, W / 2, 290);
   g.fillStyle = '#f4fbef'; g.font = `800 64px ${F}`; g.fillText(`${T[1]} ${T[2]}`, W / 2, 380);
   g.fillStyle = '#9fb8a4'; g.font = `600 38px ${F}`; g.fillText(`먹은 지렁이 ${r.eaten} · 최장 ${r.longest}칸 · 최대 콤보 ${r.maxCombo}`, W / 2, 450);
-  drawBoard(g, (W - 640) / 2, 500, 640, { ghost: r.ghost, still: true });
+  // 도전장 링크로 들어온 판이면 친구와의 승부도 이미지에(캡처해서 되돌려 보내기 좋게) — 판을 조금 줄여 자리 마련
+  const bs = rival ? 580 : 640, dv = r.score - rival;
+  drawBoard(g, (W - bs) / 2, 500, bs, { ghost: r.ghost, still: true });
   g.fillStyle = '#ff9ad5'; g.font = `700 38px ${F}`;
-  g.fillText(r.ghost ? `🩷 놓친 지렁이: ${r.ghost.length}칸 (합 ${r.target})` : '마지막 판까지 깔끔!', W / 2, 1200);
+  g.fillText(r.ghost ? `🩷 놓친 지렁이: ${r.ghost.length}칸 (합 ${r.target})` : '마지막 판까지 깔끔!', W / 2, rival ? 1140 : 1200);
+  if (rival) {
+    g.fillStyle = dv > 0 ? '#ffb35c' : '#f4fbef'; g.font = `800 46px ${F}`;
+    g.fillText(dv > 0 ? `🥊 친구(${rival}점)를 ${dv}점 차로 이겼다!` : dv === 0 ? `🥊 친구(${rival}점)와 동점!` : `🥊 친구(${rival}점)까지 ${-dv}점 모자람`, W / 2, 1218);
+  }
   g.fillStyle = '#5d7a63'; g.font = `500 34px ${F}`; g.fillText('perteacher.github.io/lab-a/sumworm', W / 2, 1290);
   return c;
 }
