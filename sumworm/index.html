@@ -35,6 +35,11 @@ button:disabled{opacity:.5}
 .hud .box1{flex:1;text-align:left;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
 .hud .box1 b{display:block;font-size:26px;color:var(--fg);line-height:1.1}
 .hud .box3{text-align:right}
+.cb{display:block;height:15px;margin-top:2px;opacity:0;transition:opacity .15s;font-size:11px;font-weight:800;color:var(--good);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb.on{opacity:1}
+.cb em{font-style:normal;display:block;line-height:11px}
+.cb i{display:block;height:3px;margin-top:1px;max-width:84px;background:var(--good);border-radius:9px;transform-origin:left}
+.hud .box3::after{content:"";display:block;height:17px}
 .tgt{background:var(--accent);color:#2a2100;border-radius:18px;padding:4px 12px 6px;min-width:118px;transition:transform .15s}
 .tgt small{display:block;font-size:12px;font-weight:700;opacity:.75}
 .tgt b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
@@ -108,7 +113,7 @@ body[data-s="play"] footer{display:none}
 
   <section class="screen" id="play" style="position:relative">
     <div class="hud" id="hud">
-      <div class="box1">점수<b id="score">0</b></div>
+      <div class="box1">점수<b id="score">0</b><span class="cb" id="cb"><em id="cbT"></em><i id="cbI"></i></span></div>
       <div class="tgt" id="tgt"><small id="tgtLbl">목표</small><b id="tgtNum">10</b></div>
       <div class="box1 box3">남은 시간<b id="time">2:00</b></div>
     </div>
@@ -333,7 +338,7 @@ function start(){
   fillGrid(); target = pickTarget(0); score = 0; left = TIME; path = []; pathSum = 0; eaten = 0; longest = 0; combo = 0; maxCombo = 0; lastEat = -99; elapsed = 0; lastTick = 99;
   parts = []; floats = []; lastResult = null; hint = null; lastAct = 0; rivalBeaten = false; bestAtStart = +(load('sumworm_best') || 0); bestBeaten = false;
   show('play'); layout(); state = 'play';
-  $('tgtNum').textContent = target; $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('bar').classList.remove('hurry');
+  $('tgtNum').textContent = target; $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('cb').classList.remove('on'); $('bar').classList.remove('hurry');
   flashText('시작!', '#7ee07e');
   lastT = performance.now();
 }
@@ -451,6 +456,11 @@ function frame(now){
     if (left <= 10) { $('bar').classList.add('hurry'); if (s !== lastTick && s > 0) { lastTick = s; sTick(); } }
     if (!hint && !path.length && elapsed - lastAct > 8 && left > 3) { const h = search(target, 'hint', 40000); if (h) { hint = h[0]; hintT = 0; } else lastAct = elapsed; }
     if (hint) hintT += dt;
+    { // 콤보 창(3초)이 보이게: 점수 아래 작은 줄이 줄어듦 — 이 안에 또 먹으면 콤보
+      const w = 3 - (elapsed - lastEat), on = eaten > 0 && w > 0;
+      $('cb').classList.toggle('on', on);
+      if (on) { const t = combo >= 2 ? `🔥 ${combo}콤보 이어가기` : '🔥 3초 안에 또!'; if ($('cbT').textContent !== t) $('cbT').textContent = t; $('cbI').style.transform = `scaleX(${w / 3})`; }
+    }
     if (left <= 0) finish();
   }
   // 떨어지는 애니메이션
@@ -486,6 +496,7 @@ const TITLES = [
 ];
 function titleOf(s){ let t = TITLES[0]; TITLES.forEach(x => { if (s >= x[0]) t = x; }); return t; }
 function finish(){
+  $('cb').classList.remove('on');
   // 버저비터: 시간이 끝나는 순간 손에 쥔 지렁이가 목표와 딱 맞으면 먹은 걸로(손 떼기 직전에 끝나 억울하지 않게)
   const buzzer = state === 'play' && path.length >= 2 && pathSum === target;
   if (buzzer) eat();
