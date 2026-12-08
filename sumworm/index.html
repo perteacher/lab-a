@@ -225,7 +225,7 @@ function streakGet(){ try { const o = JSON.parse(load('sumworm_streak') || 'null
 function streakNow(){ const o = streakGet(), k = kstDay(); return !o ? { n: 0, alive: false } : o.l === k ? { n: o.n, done: true } : o.l === prevDay(k) ? { n: o.n, alive: true } : { n: 0 }; }
 function streakHit(k){ const o = streakGet(); if (o && o.l === k) return o.n; const n = o && o.l === prevDay(k) ? o.n + 1 : 1; save('sumworm_streak', JSON.stringify({ l: k, n })); return n; }
 const dayLabel = k => `${+k.slice(4, 6)}월 ${+k.slice(6)}일`;
-let rivalBeaten = false, bestAtStart = 0, bestBeaten = false;
+let botPace = [], rivalBeaten = false, bestAtStart = 0, bestBeaten = false;
 function show(id){ screens.forEach(s => $(s).classList.toggle('on', s === id)); document.body.dataset.s = id; $('app').scrollTop = 0; }
 function load(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function save(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
@@ -260,13 +260,13 @@ function dropIn(){
   }
 }
 // 🤖 욕심쟁이 로봇: 오늘의 판을 '매번 가장 긴 지렁이만' 먹는 방식으로 미리 풀어 본 점수. 앞을 내다보지 않아서 판을 아껴 쓰면 사람이 이길 수 있음
-function botScore(day){
+function botScore(day, steps){ // steps 배열을 주면 마리마다 로봇 누적 점수를 채움(오늘의 판 게임 중 '로봇과 몇 점 차' 표시용)
   const sv = { grid, rng, target, uid, shuffled }; let sc = 0;
   try {
     rng = seeded(+day * 7919 + 13); fillGrid(); target = pickTarget(0);
     for (let i = 0; i < DAILY_N; i++) {
       const p = search(target, 'best'); if (!p) break;
-      sc += p.length * p.length * 10; p.forEach(([r, c]) => { grid[r][c] = null; }); dropIn(); shuffled = false; target = pickTarget(target);
+      sc += p.length * p.length * 10; if (steps) steps.push(sc); p.forEach(([r, c]) => { grid[r][c] = null; }); dropIn(); shuffled = false; target = pickTarget(target);
     }
   } finally { ({ grid, rng, target, uid, shuffled } = sv); }
   return sc;
@@ -397,7 +397,7 @@ function pathColor(){ return pathSum === target ? '#ffd84d' : pathSum > target ?
 function start(m){
   audio();
   mode = m === 'daily' ? 'daily' : m === 'surv' ? 'surv' : 'normal'; svBudget = SV_START; svSaves = 0;
-  if (mode === 'daily') { dayKey = kstDay(); rng = seeded(+dayKey * 7919 + 13); wormsLeft = DAILY_N; tries = +(load(dKey('t')) || 0) + 1; save(dKey('t'), String(tries)); rival = linkDay === dayKey ? vsParam : 0; }
+  if (mode === 'daily') { dayKey = kstDay(); botPace = []; botScore(dayKey, botPace); rng = seeded(+dayKey * 7919 + 13); wormsLeft = DAILY_N; tries = +(load(dKey('t')) || 0) + 1; save(dKey('t'), String(tries)); rival = linkDay === dayKey ? vsParam : 0; }
   else { rng = Math.random; rival = mode === 'surv' ? (linkSurv ? vsParam : 0) : linkDay || linkSurv ? 0 : vsParam; }
   cells = 0; uid = 0;
   fillGrid(); target = pickTarget(0); score = 0; left = TIME; path = []; pathSum = 0; eaten = 0; longest = 0; combo = 0; maxCombo = 0; lastEat = -99; elapsed = 0; lastTick = 99;
@@ -532,8 +532,11 @@ function frame(now){
     if (hint) hintT += dt;
     { // 콤보 창(3초)이 보이게: 점수 아래 작은 줄이 줄어듦 — 이 안에 또 먹으면 콤보
       const w = 3 - (elapsed - lastEat), on = mode !== 'daily' && eaten > 0 && w > 0;
-      $('cb').classList.toggle('on', on);
-      if (on) { const t = combo >= 2 ? `🔥 ${combo}콤보 이어가기` : '🔥 3초 안에 또!'; if ($('cbT').textContent !== t) $('cbT').textContent = t; $('cbI').style.transform = `scaleX(${w / 3})`; }
+      $('cb').classList.toggle('on', on); if (mode !== 'daily') $('cbT').style.color = '';
+      if (mode === 'daily' && eaten > 0 && botPace.length) { // 오늘의 판: 같은 마리 수에서 욕심쟁이 로봇과 몇 점 차인지 점수 아래에 계속 보여 줌
+        const d = score - botPace[Math.min(eaten, botPace.length) - 1], t = d > 0 ? `🤖 로봇보다 +${d}` : d < 0 ? `🤖 로봇보다 ${d}` : '🤖 로봇과 동점';
+        $('cb').classList.add('on'); if ($('cbT').textContent !== t) { $('cbT').textContent = t; $('cbT').style.color = d > 0 ? '' : d < 0 ? '#ff9ad5' : '#ffd84d'; } $('cbI').style.transform = 'scaleX(0)';
+      } else if (on) { const t = combo >= 2 ? `🔥 ${combo}콤보 이어가기` : '🔥 3초 안에 또!'; if ($('cbT').textContent !== t) $('cbT').textContent = t; $('cbI').style.transform = `scaleX(${w / 3})`; }
     }
     if (left <= 0 || (mode === 'daily' && wormsLeft <= 0 && elapsed - lastEat > .8)) finish();
   }
