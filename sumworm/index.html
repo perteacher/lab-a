@@ -592,7 +592,7 @@ function finish(){
   const ghost = search(target, 'best');
   const bk = bestKey(), prev = +(load(bk) || 0), isBest = score > prev;
   if (isBest) save(bk, String(score));
-  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, svTime: mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
+  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
   flashText(buzzer ? '⏰ 버저비터!' : mode === 'daily' ? '🐛 10마리 끝!' : mode === 'surv' ? `⏳ ${fmtT(Math.round(Math.min(elapsed, svBudget)))} 버팀!` : '끝!', buzzer ? '#ff9ad5' : '#ffd84d');
   setTimeout(showResult, 1300);
 }
@@ -620,7 +620,7 @@ function showResult(){
     const g = mini.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); drawBoard(g, 0, 0, m, { ghost: r.ghost, still: true }); };
   drawMini(m);
   $('rMiss').innerHTML = D ? (r.bot ? `🤖 욕심쟁이 로봇(늘 제일 긴 것만) <b>${r.bot}점</b> → ${r.score > r.bot ? `<b>${r.score - r.bot}점 차로 이겼다!</b>` : r.score === r.bot ? '<b>동점!</b>' : `<b>${r.bot - r.score}점</b> 모자라요`}<br>` : '') + '친구에게 보내서 같은 판으로 겨뤄 보세요!' : r.ghost
-    ? `마지막 판에 <b>${r.ghost.length}칸 지렁이</b>(합 ${r.target})가 숨어 있었어요! 🩷<br>먹었으면 <b>+${r.ghost.length * r.ghost.length * 10}점</b>…`
+    ? `마지막 판에 <b>${r.ghost.length}칸 지렁이</b>(합 ${r.target})가 숨어 있었어요! 🩷<br>먹었으면 <b>+${r.ghost.length * r.ghost.length * 10 * (r.ghostGold ? 2 : 1)}점</b>${r.ghostGold ? ' (⭐황금 2배)' : ''}…`
     : '마지막 판까지 깔끔하게 먹었어요!';
   $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = !D && !S && r.score > 0 && r.score <= MAX_SCORE ? '' : 'none'; $('rankOpen2').style.display = D || S ? 'none' : '';
   $('againBtn').textContent = D ? '같은 판 다시!' : '한 판 더!';
@@ -693,7 +693,7 @@ function drawCard(){
   const bs = rival || botLine || saveLine ? 580 : 640, dv = r.score - rival;
   drawBoard(g, (W - bs) / 2, 500, bs, { ghost: r.ghost, still: true });
   g.fillStyle = '#ff9ad5'; g.font = `700 38px ${F}`;
-  g.fillText(r.ghost ? (D ? `🩷 11번째였다면: ${r.ghost.length}칸 (합 ${r.target})` : `🩷 놓친 지렁이: ${r.ghost.length}칸 (합 ${r.target})`) : '마지막 판까지 깔끔!', W / 2, rival || botLine || saveLine ? 1140 : 1200);
+  g.fillText(r.ghost ? (D ? `🩷 11번째였다면: ${r.ghost.length}칸 (합 ${r.target})` : `🩷 놓친 지렁이: ${r.ghost.length}칸 (합 ${r.target})${r.ghostGold ? ' ⭐' : ''}`) : '마지막 판까지 깔끔!', W / 2, rival || botLine || saveLine ? 1140 : 1200);
   if (rival) {
     g.fillStyle = dv > 0 ? '#ffb35c' : '#f4fbef'; g.font = `800 46px ${F}`;
     g.fillText(dv > 0 ? `🥊 친구(${rival}점)를 ${dv}점 차로 이겼다!` : dv === 0 ? `🥊 친구(${rival}점)와 동점!` : `🥊 친구(${rival}점)까지 ${-dv}점 모자람`, W / 2, 1218);
