@@ -208,7 +208,7 @@ let rival = linkDay || linkSurv ? 0 : vsParam;
 const DAILY_N = 10;
 // 냠냠 서바이벌: 30초로 시작, 먹을 때마다 칸 수에 비례해 시간 추가(먹을수록 조금씩 줄어 결국 끝남)
 const SV_START = 30;
-let svBudget = SV_START;
+let svBudget = SV_START, svSaves = 0;
 const svBonus = (n, k) => Math.max(.5, Math.round(n * 1.2 * Math.pow(.95, k) * 10) / 10); // k = 이미 먹은 수
 let mode = 'normal', rng = Math.random, dayKey = '', wormsLeft = 0, cells = 0, tries = 0;
 function kstDay(){ return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); }
@@ -392,7 +392,7 @@ function pathColor(){ return pathSum === target ? '#ffd84d' : pathSum > target ?
 
 function start(m){
   audio();
-  mode = m === 'daily' ? 'daily' : m === 'surv' ? 'surv' : 'normal'; svBudget = SV_START;
+  mode = m === 'daily' ? 'daily' : m === 'surv' ? 'surv' : 'normal'; svBudget = SV_START; svSaves = 0;
   if (mode === 'daily') { dayKey = kstDay(); rng = seeded(+dayKey * 7919 + 13); wormsLeft = DAILY_N; tries = +(load(dKey('t')) || 0) + 1; save(dKey('t'), String(tries)); rival = linkDay === dayKey ? vsParam : 0; }
   else { rng = Math.random; rival = mode === 'surv' ? (linkSurv ? vsParam : 0) : linkDay || linkSurv ? 0 : vsParam; }
   cells = 0; uid = 0;
@@ -471,13 +471,15 @@ function eat(){
   combo = mode !== 'daily' && elapsed - lastEat <= 3 ? combo + 1 : 1; lastEat = elapsed; maxCombo = Math.max(maxCombo, combo); // 오늘의 판은 생각하는 퍼즐이라 콤보 없음
   const pts = Math.round(n * n * 10 * (1 + .1 * (Math.min(combo, 11) - 1)));
   score += pts; eaten++; cells += n; longest = Math.max(longest, n);
-  if (mode === 'surv') { const b = svBonus(n, eaten - 1); svBudget += b; const [tr, tc] = path[n - 1]; floats.push({ x: (tc + .5) * cs, y: Math.min(size - cs * .15, tr * cs + cs * 1.15), t: `⏳+${b.toFixed(1)}초`, col: '#9fe8ff', life: 1 }); $('bar').classList.remove('hurry'); }
+  let saved = false;
+  if (mode === 'surv') { saved = left <= 5; if (saved) svSaves++; const b = svBonus(n, eaten - 1); svBudget += b; const [tr, tc] = path[n - 1]; floats.push({ x: (tc + .5) * cs, y: Math.min(size - cs * .15, tr * cs + cs * 1.15), t: `⏳+${b.toFixed(1)}초`, col: '#9fe8ff', life: 1 }); $('bar').classList.remove('hurry'); }
   if (mode === 'daily') { wormsLeft--; $('time').textContent = `🐛${wormsLeft}`; $('barI').style.transform = `scaleX(${wormsLeft / DAILY_N})`; }
   sEat(n);
   const [hr, hc] = path[n - 1];
   floats.push({ x: (hc + .5) * cs, y: hr * cs, t: `+${pts}`, col: '#ffd84d', life: 1, big: true });
   if (combo >= 2) floats.push({ x: (hc + .5) * cs, y: hr * cs + cs * .55, t: `콤보 ${combo}`, col: '#7ee07e', life: 1 });
   if (n >= 4) flashText(PRAISE[Math.min(n, 9)], n >= 7 ? '#ff9ad5' : '#ffd84d', false, true);
+  if (saved) { flashText('😅 기사회생!', '#9fe8ff', true); [392, 523, 784].forEach((f, i) => tone(f, .12, 'triangle', .1, .05 + .06 * i)); } // 서바이벌: 5초 안 남았을 때 먹어 살아나는 순간
   path.forEach(([r, c]) => {
     for (let i = 0; i < 7; i++) parts.push({ x: (c + .5) * cs, y: (r + .5) * cs, vx: (Math.random() - .5) * cs * .25, vy: (Math.random() - .8) * cs * .25, life: 1, col: TILE[grid[r][c].v - 1] });
     grid[r][c] = null;
@@ -565,13 +567,14 @@ function finish(){
   $('cb').classList.remove('on');
   // 버저비터: 시간이 끝나는 순간 손에 쥔 지렁이가 목표와 딱 맞으면 먹은 걸로(손 떼기 직전에 끝나 억울하지 않게)
   const buzzer = mode !== 'daily' && state === 'play' && path.length >= 2 && pathSum === target;
+  if (buzzer && mode === 'surv') { eat(); dropDrag(); return; } // 서바이벌: 0초에 쥐고 있던 지렁이가 맞으면 시간이 늘어 계속(기사회생)
   if (buzzer) eat();
   state = 'ending'; path = []; pathSum = 0; pointerId = null; sEnd();
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c].y = r;
   const ghost = search(target, 'best');
   const bk = bestKey(), prev = +(load(bk) || 0), isBest = score > prev;
   if (isBest) save(bk, String(score));
-  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svTime: mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
+  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svTime: mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
   flashText(buzzer ? '⏰ 버저비터!' : mode === 'daily' ? '🐛 10마리 끝!' : mode === 'surv' ? `⏳ ${fmtT(Math.round(Math.min(elapsed, svBudget)))} 버팀!` : '끝!', buzzer ? '#ff9ad5' : '#ffd84d');
   setTimeout(showResult, 1300);
 }
@@ -587,7 +590,7 @@ function showResult(){
   rb.textContent = ''; rb.classList.toggle('near', /^😣|^😲/.test(a));
   if (a) { const s1 = document.createElement('span'); s1.textContent = a; rb.appendChild(s1); }
   if (D) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = r.streak >= 2 ? `🔥 ${r.streak}일 연속! 내일도 이어 가요` : '내일은 새 판이 열려요'; rb.appendChild(s2); }
-  else if (S) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = '길게 먹을수록 시간이 더 늘어요'; rb.appendChild(s2); }
+  else if (S) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = r.svSaves ? `😅 5초 남기고 기사회생 ${r.svSaves}번!` : '길게 먹을수록 시간이 더 늘어요'; rb.appendChild(s2); }
   else if (nx) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = `다음 칭호 ${nx[1]}까지 ${nx[0] - r.score}점`; rb.appendChild(s2); }
   const rv = $('rVs'), dv = r.score - rival;
   rv.style.display = rival ? '' : 'none'; rv.classList.toggle('win', dv > 0);
@@ -845,7 +848,7 @@ $('clsIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('regSend'
 $('rankClose').addEventListener('click', () => closeModal('rankModal'));
 
 // 테스트용 훅(게임 상태 읽기 전용)
-window.__sw = { get grid(){ return grid.map(r => r.map(c => c.v)); }, get target(){ return target; }, get score(){ return score; }, get state(){ return state; }, get mode(){ return mode; }, get left(){ return wormsLeft; }, get maxCombo(){ return maxCombo; }, bot: d => botScore(d), day: () => kstDay(), search: t => search(t, 'best'), cs: () => cs, end: () => { elapsed = mode === 'surv' ? svBudget : TIME; }, get budget(){ return svBudget; } };
+window.__sw = { get grid(){ return grid.map(r => r.map(c => c.v)); }, get target(){ return target; }, get score(){ return score; }, get state(){ return state; }, get mode(){ return mode; }, get left(){ return wormsLeft; }, get maxCombo(){ return maxCombo; }, bot: d => botScore(d), day: () => kstDay(), search: t => search(t, 'best'), cs: () => cs, end: () => { elapsed = mode === 'surv' ? svBudget : TIME; }, get budget(){ return svBudget; }, get saves(){ return svSaves; }, near: s => { elapsed = svBudget - s; } };
 requestAnimationFrame(frame);
 })();
 </script>
