@@ -671,17 +671,20 @@ function drawCard(){
   g.fillStyle = '#9fb8a4'; g.font = `600 38px ${F}`; g.fillText(D ? `최장 ${r.longest}칸 · ${r.streak >= 2 ? `🔥 ${r.streak}일 연속` : `오늘 ${r.tries}번째 도전`} · 같은 판, 너는 몇 점?` : `먹은 지렁이 ${r.eaten} · 최장 ${r.longest}칸 · 최대 콤보 ${r.maxCombo}`, W / 2, 450);
   // 도전장 링크로 들어온 판이면 친구와의 승부도 이미지에(캡처해서 되돌려 보내기 좋게) — 판을 조금 줄여 자리 마련
   // 오늘의 판이면 🤖 로봇과의 승부도 이미지에(친구 도전장 판이면 친구 승부가 우선)
-  const bv = r.score - r.bot, botLine = D && r.bot && !rival;
-  const bs = rival || botLine ? 580 : 640, dv = r.score - rival;
+  const bv = r.score - r.bot, botLine = D && r.bot && !rival, saveLine = S && r.svSaves > 0 && !rival;
+  const bs = rival || botLine || saveLine ? 580 : 640, dv = r.score - rival;
   drawBoard(g, (W - bs) / 2, 500, bs, { ghost: r.ghost, still: true });
   g.fillStyle = '#ff9ad5'; g.font = `700 38px ${F}`;
-  g.fillText(r.ghost ? (D ? `🩷 11번째였다면: ${r.ghost.length}칸 (합 ${r.target})` : `🩷 놓친 지렁이: ${r.ghost.length}칸 (합 ${r.target})`) : '마지막 판까지 깔끔!', W / 2, rival || botLine ? 1140 : 1200);
+  g.fillText(r.ghost ? (D ? `🩷 11번째였다면: ${r.ghost.length}칸 (합 ${r.target})` : `🩷 놓친 지렁이: ${r.ghost.length}칸 (합 ${r.target})`) : '마지막 판까지 깔끔!', W / 2, rival || botLine || saveLine ? 1140 : 1200);
   if (rival) {
     g.fillStyle = dv > 0 ? '#ffb35c' : '#f4fbef'; g.font = `800 46px ${F}`;
     g.fillText(dv > 0 ? `🥊 친구(${rival}점)를 ${dv}점 차로 이겼다!` : dv === 0 ? `🥊 친구(${rival}점)와 동점!` : `🥊 친구(${rival}점)까지 ${-dv}점 모자람`, W / 2, 1218);
   } else if (botLine) {
     g.fillStyle = bv > 0 ? '#7fe0a0' : '#f4fbef'; g.font = `800 46px ${F}`;
     g.fillText(bv > 0 ? `🤖 로봇(${r.bot}점)을 ${bv}점 차로 이겼다!` : bv === 0 ? `🤖 로봇(${r.bot}점)과 동점!` : `🤖 로봇(${r.bot}점)까지 ${-bv}점 모자람`, W / 2, 1218);
+  } else if (saveLine) { // 서바이벌: 아슬아슬하게 살아난 횟수도 자랑거리로
+    g.fillStyle = '#9fe8ff'; g.font = `800 46px ${F}`;
+    g.fillText(`😅 5초 남기고 기사회생 ${r.svSaves}번!`, W / 2, 1218);
   }
   g.fillStyle = '#5d7a63'; g.font = `500 34px ${F}`; g.fillText('perteacher.github.io/lab-a/sumworm', W / 2, 1290);
   return c;
@@ -706,7 +709,7 @@ $('shareBtn').addEventListener('click', async () => {
   if (!lastResult) return;
   const D = lastResult.mode === 'daily', S = lastResult.mode === 'surv';
   const url = location.origin + location.pathname + (lastResult.score > 0 ? (D ? `?d=${lastResult.day}&vs=${lastResult.score}` : S ? `?m=s&vs=${lastResult.score}` : `?vs=${lastResult.score}`) : '');
-  const text = D ? `📅 덧셈 지렁이 오늘의 판(${dayLabel(lastResult.day)}) ${lastResult.score}점!${lastResult.streak >= 2 ? ` (🔥${lastResult.streak}일 연속)` : ''}${lastResult.bot && lastResult.score > lastResult.bot ? ' 🤖로봇도 이김!' : ''} 같은 판, 지렁이 10마리로 나 이겨 봐` : S ? `⏳ 덧셈 지렁이 냠냠 서바이벌 ${lastResult.score}점! ${fmtT(lastResult.svTime)} 버텼어. 나보다 오래 버텨 봐` : `🐛 덧셈 지렁이 ${lastResult.score}점! (${titleOf(lastResult.score)[2]}) 2분 안에 나 이겨 봐`;
+  const text = D ? `📅 덧셈 지렁이 오늘의 판(${dayLabel(lastResult.day)}) ${lastResult.score}점!${lastResult.streak >= 2 ? ` (🔥${lastResult.streak}일 연속)` : ''}${lastResult.bot && lastResult.score > lastResult.bot ? ' 🤖로봇도 이김!' : ''} 같은 판, 지렁이 10마리로 나 이겨 봐` : S ? `⏳ 덧셈 지렁이 냠냠 서바이벌 ${lastResult.score}점! ${fmtT(lastResult.svTime)} 버텼어${lastResult.svSaves ? ` (😅기사회생 ${lastResult.svSaves}번)` : ''}. 나보다 오래 버텨 봐` : `🐛 덧셈 지렁이 ${lastResult.score}점! (${titleOf(lastResult.score)[2]}) 2분 안에 나 이겨 봐`;
   try { if (navigator.share) { await navigator.share({ title: '덧셈 지렁이', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('링크를 복사했어요'); }
   catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
