@@ -238,6 +238,28 @@ function tone(freq, dur, type = 'sine', vol = .15, delay = 0, slide = 0){
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .02);
 }
+function dropIn(){
+  let vs = 0, vn = 0; grid.forEach(row => row.forEach(cell => { if (cell) { vs += cell.v; vn++; } }));
+  const avg = vn ? vs / vn : 4, refill = () => avg > 4.6 ? Math.min(rndNum(), rndNum(), rndNum()) : avg > 4.2 ? Math.min(rndNum(), rndNum()) : rndNum();
+  for (let c = 0; c < COLS; c++) {
+    const col = []; for (let r = ROWS - 1; r >= 0; r--) if (grid[r][c]) col.push(grid[r][c]);
+    let spawn = -1;
+    for (let r = ROWS - 1; r >= 0; r--) { const k = ROWS - 1 - r; grid[r][c] = col[k] || newCell(refill(), spawn--); }
+  }
+}
+// 🤖 욕심쟁이 로봇: 오늘의 판을 '매번 가장 긴 지렁이만' 먹는 방식으로 미리 풀어 본 점수. 앞을 내다보지 않아서 판을 아껴 쓰면 사람이 이길 수 있음
+function botScore(day){
+  const sv = { grid, rng, target, uid, shuffled }; let sc = 0;
+  try {
+    rng = seeded(+day * 7919 + 13); fillGrid(); target = pickTarget(0);
+    for (let i = 0; i < DAILY_N; i++) {
+      const p = search(target, 'best'); if (!p) break;
+      sc += p.length * p.length * 10; p.forEach(([r, c]) => { grid[r][c] = null; }); dropIn(); shuffled = false; target = pickTarget(target);
+    }
+  } finally { ({ grid, rng, target, uid, shuffled } = sv); }
+  return sc;
+}
+function botFor(day){ const k = `sumworm_dbot_${day}`, c = +(load(k) || 0); if (c > 0) return c; const v = botScore(day); if (v > 0) save(k, String(v)); return v; }
 const sStep = (k) => tone(300 + k * 45, .07, 'triangle', .08);
 const sEat = (n) => { for (let i = 0; i < Math.min(n, 8); i++) tone(520 + i * 90, .12, 'sine', .12, i * .035); tone(180, .18, 'square', .05, 0, .5); };
 const sBad = () => { tone(160, .2, 'sawtooth', .08, 0, .6); };
@@ -453,13 +475,7 @@ function eat(){
   });
   // 위에서 떨어지기. 긴 지렁이는 작은 수를 먹어 치워 판에 큰 수만 남기 쉬움(시뮬레이션: 15번 먹으면 만들 수 있는 최장 8칸→3.6칸)
   // → 남은 칸 평균이 높으면 새 숫자를 작은 쪽으로 살짝 기울여, 긴 지렁이 전략이 중반에 막히지 않게(최장 약 6칸 유지)
-  let vs = 0, vn = 0; grid.forEach(row => row.forEach(cell => { if (cell) { vs += cell.v; vn++; } }));
-  const avg = vn ? vs / vn : 4, refill = () => avg > 4.6 ? Math.min(rndNum(), rndNum(), rndNum()) : avg > 4.2 ? Math.min(rndNum(), rndNum()) : rndNum();
-  for (let c = 0; c < COLS; c++) {
-    const col = []; for (let r = ROWS - 1; r >= 0; r--) if (grid[r][c]) col.push(grid[r][c]);
-    let spawn = -1;
-    for (let r = ROWS - 1; r >= 0; r--) { const k = ROWS - 1 - r; grid[r][c] = col[k] || newCell(refill(), spawn--); }
-  }
+  dropIn();
   hint = null; lastAct = elapsed;
   shuffled = false; $('tgtNum').style.color = ''; // 먹을 때의 초록 글자색이 새 목표에 남지 않게
   const nt = pickTarget(target);
@@ -544,7 +560,7 @@ function finish(){
   const ghost = search(target, 'best');
   const bk = mode === 'daily' ? dKey('b') : 'sumworm_best', prev = +(load(bk) || 0), isBest = score > prev;
   if (isBest) save(bk, String(score));
-  lastResult = { mode, day: dayKey, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
+  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
   flashText(buzzer ? '⏰ 버저비터!' : mode === 'daily' ? '🐛 10마리 끝!' : '끝!', buzzer ? '#ff9ad5' : '#ffd84d');
   setTimeout(showResult, 1300);
 }
@@ -570,7 +586,7 @@ function showResult(){
   const drawMini = m => { mini.style.width = mini.style.height = m + 'px'; mini.width = mini.height = Math.round(m * d);
     const g = mini.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); drawBoard(g, 0, 0, m, { ghost: r.ghost, still: true }); };
   drawMini(m);
-  $('rMiss').innerHTML = D ? (r.ghost ? `11번째 지렁이가 있었다면… <b>${r.ghost.length}칸</b>(합 ${r.target}) 🩷<br>친구에게 보내서 같은 판으로 겨뤄 보세요!` : '친구에게 보내서 같은 판으로 겨뤄 보세요!') : r.ghost
+  $('rMiss').innerHTML = D ? (r.bot ? `🤖 욕심쟁이 로봇(늘 제일 긴 것만) <b>${r.bot}점</b> → ${r.score > r.bot ? `<b>${r.score - r.bot}점 차로 이겼다!</b>` : r.score === r.bot ? '<b>동점!</b>' : `<b>${r.bot - r.score}점</b> 모자라요`}<br>` : '') + '친구에게 보내서 같은 판으로 겨뤄 보세요!' : r.ghost
     ? `마지막 판에 <b>${r.ghost.length}칸 지렁이</b>(합 ${r.target})가 숨어 있었어요! 🩷<br>먹었으면 <b>+${r.ghost.length * r.ghost.length * 10}점</b>…`
     : '마지막 판까지 깔끔하게 먹었어요!';
   $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = !D && r.score > 0 && r.score <= MAX_SCORE ? '' : 'none'; $('rankOpen2').style.display = D ? 'none' : '';
@@ -805,7 +821,7 @@ $('clsIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('regSend'
 $('rankClose').addEventListener('click', () => closeModal('rankModal'));
 
 // 테스트용 훅(게임 상태 읽기 전용)
-window.__sw = { get grid(){ return grid.map(r => r.map(c => c.v)); }, get target(){ return target; }, get score(){ return score; }, get state(){ return state; }, get mode(){ return mode; }, get left(){ return wormsLeft; }, get maxCombo(){ return maxCombo; }, search: t => search(t, 'best'), cs: () => cs, end: () => { elapsed = TIME; } };
+window.__sw = { get grid(){ return grid.map(r => r.map(c => c.v)); }, get target(){ return target; }, get score(){ return score; }, get state(){ return state; }, get mode(){ return mode; }, get left(){ return wormsLeft; }, get maxCombo(){ return maxCombo; }, bot: d => botScore(d), day: () => kstDay(), search: t => search(t, 'best'), cs: () => cs, end: () => { elapsed = TIME; } };
 requestAnimationFrame(frame);
 })();
 </script>
