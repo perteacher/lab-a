@@ -23,6 +23,7 @@ button:active{transform:scale(.97)}
 button.ghost{background:#24402e;color:var(--fg);font-size:16px;padding:14px 10px}
 button:disabled{opacity:.5}
 .bsub{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:2px}
+.bsub.bot{color:#7fe0a0;opacity:.9;margin-top:1px}
 button.daily{border:2px solid #ffd84d55;padding:9px 10px}
 @media (max-height:620px){#intro h1{font-size:30px}#demo{width:160px;height:130px}}
 .linkbtn{background:none;color:var(--dim);font-size:15px;font-weight:600;padding:8px;width:auto;text-decoration:underline;text-underline-offset:3px}
@@ -115,7 +116,7 @@ body[data-s="play"] footer{display:none}
     <p class="sub">숫자 위로 손가락을 끌어 지렁이를 그려요.<br><b>합이 목표 숫자</b>가 되면 냠! · 길수록 점수 폭발<br>제한 시간 <b>2분</b></p>
     <div class="vs" id="vsLine" style="display:none"></div>
     <button id="startBtn">시작!</button>
-    <button class="ghost daily" id="dailyBtn">📅 오늘의 판 <small class="bsub">모두 같은 판 · 지렁이 10마리 · 시간 제한 없음</small></button>
+    <button class="ghost daily" id="dailyBtn">📅 오늘의 판 <small class="bsub">모두 같은 판 · 지렁이 10마리 · 시간 제한 없음</small><small class="bsub bot" id="botSub"></small></button>
     <div class="best" id="bestLine"></div>
     <div class="row" style="justify-content:center"><button class="linkbtn" id="rankOpen1">🏆 온라인 순위</button><button class="linkbtn" id="muteBtn">🔊 소리 켬</button></div>
   </section>
@@ -605,7 +606,11 @@ $('homeBtn').addEventListener('click', () => { state = 'intro'; bestLine(); show
 function bestLine(){ const b = +(load('sumworm_best') || 0), k = kstDay(), db = +(load(`sumworm_db_${k}`) || 0);
   $('bestLine').textContent = [b ? `2분 최고 ${b}점` : '', db ? `오늘의 판 최고 ${db}점` : ''].filter(Boolean).join(' · ');
   const st = streakNow(), sb = $('dailyBtn').querySelector('small');
-  sb.textContent = st.alive ? `🔥 오늘 하면 ${st.n + 1}일 연속! · 지렁이 10마리` : st.done && st.n >= 2 ? `🔥 ${st.n}일 연속 중 · 같은 판 다시 도전 가능` : '모두 같은 판 · 지렁이 10마리 · 시간 제한 없음'; }
+  sb.textContent = st.alive ? `🔥 오늘 하면 ${st.n + 1}일 연속! · 지렁이 10마리` : st.done && st.n >= 2 ? `🔥 ${st.n}일 연속 중 · 같은 판 다시 도전 가능` : '모두 같은 판 · 지렁이 10마리 · 시간 제한 없음';
+  // 🤖 첫 화면에서 로봇 알리기: 오늘의 판에 들어가기 전부터 '이길 상대'가 보이게(기기 안 계산, 날짜별 저장)
+  let bt = 0; try { bt = botFor(k); } catch(e){}
+  $('botSub').textContent = !bt ? '' : db > bt ? `🤖 로봇(${bt}점) 이김 ✔ · 더 높이!` : `🤖 오늘 로봇 ${bt}점 · 이겨 볼까요?`;
+  $('botSub').style.display = bt ? '' : 'none'; }
 bestLine();
 if (linkDay && vsParam && linkDay === kstDay()) { $('vsLine').textContent = `🥊 친구가 오늘의 판에서 ${vsParam}점! 같은 판으로 붙어 볼까요?`; $('vsLine').style.display = ''; $('dailyBtn').classList.remove('ghost'); $('startBtn').classList.add('ghost'); }
 else if (rival) { $('vsLine').textContent = `🥊 친구가 ${rival}점을 냈어요. 이겨 볼까요?`; $('vsLine').style.display = ''; }
