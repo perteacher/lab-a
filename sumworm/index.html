@@ -92,6 +92,9 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .tabs{display:flex;gap:8px}
 .tabs button{flex:1;padding:10px;font-size:15px;background:#24402e;color:var(--fg)}
 .tabs button.on{background:var(--accent);color:#2a2100}
+.tabs.gm{margin-bottom:8px}
+.tabs.gm button{padding:8px;font-size:14px;background:#1b3123}
+.tabs.gm button.on{background:#3d6b4a;color:#fff}
 .rank{list-style:none;margin:0;padding:0;max-height:52vh;overflow-y:auto;font-variant-numeric:tabular-nums}
 .rank li{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line);font-size:16px}
 .rank li .n{width:28px;text-align:center;font-weight:800;color:var(--dim)}
@@ -124,7 +127,7 @@ body[data-s="play"] footer{display:none}
     <div class="vs" id="vsLine" style="display:none"></div>
     <button id="startBtn">시작! <small class="bsub">기본 모드 · 2분 · 🏆 온라인 순위</small></button>
     <button class="ghost daily" id="dailyBtn">📅 오늘의 판 <small class="bsub">모두 같은 판 · 지렁이 10마리 · 시간 제한 없음</small><small class="bsub bot" id="botSub"></small></button>
-    <button class="ghost daily surv" id="survBtn">⏳ 냠냠 서바이벌 <small class="bsub" id="survSub">30초로 시작 · 먹을수록 시간 + · ⭐황금 칸</small></button>
+    <button class="ghost daily surv" id="survBtn">⏳ 냠냠 서바이벌 <small class="bsub" id="survSub">30초로 시작 · 먹을수록 시간 + · 🏆 순위</small></button>
     <div class="best" id="bestLine"></div>
     <div class="row" style="justify-content:center"><button class="linkbtn" id="rankOpen1">🏆 온라인 순위</button><button class="linkbtn" id="muteBtn">🔊 소리 켬</button></div>
   </section>
@@ -187,6 +190,7 @@ body[data-s="play"] footer{display:none}
 <div class="modal" id="rankModal">
   <div class="box">
     <h2>🏆 덧셈 지렁이 순위</h2>
+    <div class="tabs gm"><button id="gmN" class="on">⏱️ 2분</button><button id="gmS">⏳ 서바이벌</button></div>
     <div class="tabs"><button id="tabAll" class="on">전체</button><button id="tabCls">우리 반</button></div>
     <div class="clsrow" id="clsRow" style="display:none"><input id="clsView" maxlength="10" autocomplete="off" placeholder="반 코드 입력"><button id="clsGo">보기</button></div>
     <ol class="rank" id="rankList"></ol>
@@ -623,9 +627,9 @@ function showResult(){
   $('rMiss').innerHTML = D ? (r.bot ? `🤖 욕심쟁이 로봇(늘 제일 긴 것만) <span class="nw"><b>${r.bot}점</b> → ${r.score > r.bot ? `<b>${r.score - r.bot}점 차로 이겼다!</b>` : r.score === r.bot ? '<b>동점!</b>' : `<b>${r.bot - r.score}점</b> 모자라요`}</span><br>` : '') + '친구에게 보내서 같은 판으로 겨뤄 보세요!' : r.ghost
     ? `마지막 판에 <b>${r.ghost.length}칸 지렁이</b>(합 ${r.target})가 숨어 있었어요! 🩷<br>먹었으면 <b>+${r.ghost.length * r.ghost.length * 10 * (r.ghostGold ? 2 : 1)}점</b>${r.ghostGold ? ' (⭐황금 2배)' : ''}…`
     : '마지막 판까지 깔끔하게 먹었어요!';
-  $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = !D && !S && r.score > 0 && r.score <= MAX_SCORE ? '' : 'none'; $('rankOpen2').style.display = D || S ? 'none' : '';
+  $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = !D && r.score > 0 && r.score <= MAX_SCORE ? '' : 'none'; $('rankOpen2').style.display = D ? 'none' : '';
   $('againBtn').textContent = D ? '같은 판 다시!' : '한 판 더!';
-  state = 'result'; show('result'); if (D || S) $('autoLine').style.display = 'none'; else autoSend();
+  state = 'result'; show('result'); if (D) $('autoLine').style.display = 'none'; else autoSend();
   { // 작은 폰·앱 안 브라우저(세로 560px대)에서도 '한 판 더'가 첫 화면 안에 보이게: 넘치는 만큼 미니 판만 줄임
     const over = $('againBtn').getBoundingClientRect().bottom + 12 - window.innerHeight;
     if (over > 0) drawMini(Math.max(140, m - Math.ceil(over)));
@@ -761,14 +765,15 @@ function db(){
   }
   return fbPromise;
 }
-const scoresRef = d => d.ref(`games/${GAME_ID}/scores`);
+const gid = m => m === 'surv' ? GAME_ID + '-sv' : GAME_ID; // 서바이벌은 따로(games/sumworm-sv), 2분 순위는 그대로
+const scoresRef = (d, m) => d.ref(`games/${gid(m)}/scores`);
 let fbBusy = 0;
 async function fb(fn){ // 쓰는 동안만 연결, 끝나면 끊기(동시에 여러 개면 마지막 것이 끝날 때)
   const d = await db(); fbBusy++; try { d.goOnline(); } catch(e){}
   try { return await fn(d); } finally { if (--fbBusy === 0) { try { d.goOffline(); } catch(e){} } }
 }
 async function sendScore(r, name, cls){
-  await fb(async d => { const ref = scoresRef(d).push(); await withTimeout(ref.set({ name, score: r.score, ts: firebase.database.ServerValue.TIMESTAMP, cls }), 10000); r.sent = true; myKeys.push(ref.key); myKeys = myKeys.slice(-50); save('sumworm_keys', JSON.stringify(myKeys)); });
+  await fb(async d => { const ref = scoresRef(d, r.mode).push(); await withTimeout(ref.set({ name, score: r.score, ts: firebase.database.ServerValue.TIMESTAMP, cls }), 10000); r.sent = true; myKeys.push(ref.key); myKeys = myKeys.slice(-50); save('sumworm_keys', JSON.stringify(myKeys)); });
 }
 const autoOn = () => load('sumworm_auto') === '1' && !!clean(load('sumworm_name'));
 function syncAuto(){ $('autoLine').style.display = autoOn() && lastResult && lastResult.score > 0 ? '' : 'none'; }
@@ -791,8 +796,8 @@ function closeModal(id){ $(id).classList.remove('on'); }
 
 $('regBtn').addEventListener('click', () => {
   const r = lastResult; if (!r || r.score <= 0 || r.score > MAX_SCORE || r.sending) return;
-  if (r.sent) { openRank('all'); return; }
-  $('regScore').innerHTML = `이번 점수: <b>${r.score}점</b>`;
+  if (r.sent) { openRank('all', r.mode); return; }
+  $('regScore').innerHTML = `${r.mode === 'surv' ? '⏳ 서바이벌 · ' : ''}이번 점수: <b>${r.score}점</b>`;
   $('nameIn').value = load('sumworm_name') || load('ttak10_name') || '';
   $('clsIn').value = load('sumworm_cls') || load('ttak10_cls') || '';
   $('autoIn').checked = load('sumworm_auto') !== '0';
@@ -812,13 +817,13 @@ $('regSend').addEventListener('click', async () => {
     await sendScore(r, name, cls);
     $('regBtn').textContent = '✅ 등록 완료'; syncAuto();
     if (autoOn()) toast('다음 판부터 자동으로 등록돼요');
-    closeModal('regModal'); openRank('all');
+    closeModal('regModal'); openRank('all', r.mode);
   } catch(e) {
     $('regSend').disabled = false; $('regSend').textContent = '다시 시도';
     $('regErr').textContent = '순위 서버 연결 안 됨 · 게임은 그대로 할 수 있어요.';
   }
 });
-let rankTab = 'all', rankSeq = 0;
+let rankTab = 'all', rankGm = 'normal', rankSeq = 0;
 function rankMsg(t){ $('rankList').innerHTML = ''; const li = document.createElement('li'); li.className = 'msg'; li.textContent = t; $('rankList').appendChild(li); }
 function renderRank(rows){
   const ol = $('rankList'); ol.innerHTML = '';
@@ -841,6 +846,7 @@ function rowsOf(snap){
 }
 async function loadRank(){
   const my = ++rankSeq;
+  $('gmN').classList.toggle('on', rankGm !== 'surv'); $('gmS').classList.toggle('on', rankGm === 'surv');
   $('tabAll').classList.toggle('on', rankTab === 'all'); $('tabCls').classList.toggle('on', rankTab === 'cls');
   $('clsRow').style.display = rankTab === 'cls' ? 'flex' : 'none';
   let q;
@@ -849,18 +855,20 @@ async function loadRank(){
       const code = normCls($('clsView').value);
       if (!code) { rankMsg('반 코드를 입력하면 같은 코드로 등록한 친구들끼리 볼 수 있어요.'); return; }
       save('sumworm_cls', code); rankMsg('불러오는 중…');
-      q = d => scoresRef(d).orderByChild('cls').equalTo(code);
+      q = d => scoresRef(d, rankGm).orderByChild('cls').equalTo(code);
     } else {
       rankMsg('불러오는 중…');
-      q = d => scoresRef(d).orderByChild('score').endAt(MAX_SCORE).limitToLast(300); // 같은 닉네임 묶은 뒤에도 20명 채우게 넉넉히(기록 1건 약 90바이트)
+      q = d => scoresRef(d, rankGm).orderByChild('score').endAt(MAX_SCORE).limitToLast(300); // 같은 닉네임 묶은 뒤에도 20명 채우게 넉넉히(기록 1건 약 90바이트)
     }
     const snap = await fb(d => withTimeout(q(d).once('value'), 10000));
     if (my === rankSeq) renderRank(rowsOf(snap));
   } catch(e) { if (my === rankSeq) rankMsg('순위 서버 연결 안 됨 · 게임은 그대로 할 수 있어요.'); }
 }
-function openRank(tab){ rankTab = tab; $('clsView').value = load('sumworm_cls') || load('ttak10_cls') || ''; openModal('rankModal'); loadRank(); }
+function openRank(tab, gm){ rankTab = tab; rankGm = gm === 'surv' ? 'surv' : 'normal'; $('clsView').value = load('sumworm_cls') || load('ttak10_cls') || ''; openModal('rankModal'); loadRank(); }
 $('rankOpen1').addEventListener('click', () => openRank('all'));
-$('rankOpen2').addEventListener('click', () => openRank('all'));
+$('rankOpen2').addEventListener('click', () => openRank('all', lastResult && lastResult.mode));
+$('gmN').addEventListener('click', () => { rankGm = 'normal'; loadRank(); });
+$('gmS').addEventListener('click', () => { rankGm = 'surv'; loadRank(); });
 $('tabAll').addEventListener('click', () => { rankTab = 'all'; loadRank(); });
 $('tabCls').addEventListener('click', () => { rankTab = 'cls'; loadRank(); });
 $('clsGo').addEventListener('click', loadRank);
