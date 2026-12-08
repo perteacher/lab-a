@@ -40,6 +40,10 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .hud .box1{flex:1;text-align:left;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
 .hud .box1 b{display:block;font-size:26px;color:var(--fg);line-height:1.1}
 .hud .box3{text-align:right}
+#tLbl{white-space:nowrap}
+#time.danger{color:var(--bad);animation:dz .5s ease-in-out infinite alternate;transform-origin:right center}
+@keyframes dz{to{transform:scale(1.18)}}
+#tLbl.danger{color:#9fe8ff;font-weight:800}
 .cb{display:block;height:15px;margin-top:2px;opacity:0;transition:opacity .15s;font-size:11px;font-weight:800;color:var(--good);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cb.on{opacity:1}
 .cb em{font-style:normal;display:block;line-height:11px}
@@ -400,7 +404,7 @@ function start(m){
   parts = []; floats = []; lastResult = null; hint = null; lastAct = 0; rivalBeaten = false; bestAtStart = +(load(bestKey()) || 0); bestBeaten = false;
   show('play'); layout(); state = 'play';
   $('tgtNum').textContent = target; $('tgtNum').classList.remove('sum'); $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('cb').classList.remove('on'); $('bar').classList.remove('hurry');
-  $('tLbl').textContent = mode === 'daily' ? '남은 지렁이' : '남은 시간'; $('time').textContent = mode === 'daily' ? `🐛${wormsLeft}` : mode === 'surv' ? '0:30' : '2:00'; $('barI').style.transform = 'scaleX(1)';
+  $('tLbl').classList.remove('danger'); $('time').classList.remove('danger'); $('tLbl').textContent = mode === 'daily' ? '남은 지렁이' : '남은 시간'; $('time').textContent = mode === 'daily' ? `🐛${wormsLeft}` : mode === 'surv' ? '0:30' : '2:00'; $('barI').style.transform = 'scaleX(1)';
   flashText(mode === 'daily' ? '📅 오늘의 판!' : mode === 'surv' ? '⏳ 버텨라!' : '시작!', '#7ee07e');
   lastT = performance.now();
 }
@@ -519,7 +523,11 @@ function frame(now){
     const tl = path.length ? `${pathSum} / ${target}` : String(target);
     if ($('tgtNum').textContent !== tl) { $('tgtNum').textContent = tl; $('tgtNum').classList.toggle('sum', !!path.length); $('tgtNum').style.color = path.length ? (pathSum === target ? '#1d7a1d' : pathSum > target ? '#c0392b' : '#2a2100') : ''; }
     if (mode !== 'daily') $('barI').style.transform = `scaleX(${Math.min(1, left / (mode === 'surv' ? SV_START : TIME))})`;
-    if (mode !== 'daily' && left <= 10) { $('bar').classList.add('hurry'); if (s !== lastTick && s > 0) { lastTick = s; sTick(); } }
+    if (mode !== 'daily' && left <= 10) { $('bar').classList.add('hurry'); if (s !== lastTick && s > 0) { lastTick = s; if (mode === 'surv' && left <= 5) tone(1250, .06, 'square', .06); else sTick(); } }
+    { // 서바이벌 마지막 5초 = 기사회생 구간: 규칙을 몰라도 '지금 먹으면 산다'가 보이게
+      const dz = mode === 'surv' && left <= 5 && left > 0, tl = $('tLbl');
+      if (tl.classList.contains('danger') !== dz) { tl.classList.toggle('danger', dz); $('time').classList.toggle('danger', dz); tl.textContent = dz ? '😅 지금 먹어!' : '남은 시간'; }
+    }
     if (mode !== 'daily' && !hint && !path.length && elapsed - lastAct > 8 && left > 3) { const h = search(target, 'hint', 40000); if (h) { hint = h[0]; hintT = 0; } else lastAct = elapsed; }
     if (hint) hintT += dt;
     { // 콤보 창(3초)이 보이게: 점수 아래 작은 줄이 줄어듦 — 이 안에 또 먹으면 콤보
