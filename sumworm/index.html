@@ -408,8 +408,11 @@ function start(m){
   $('tgtNum').textContent = target; $('tgtNum').classList.remove('sum'); $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('cb').classList.remove('on'); $('bar').classList.remove('hurry');
   $('tLbl').classList.remove('danger'); $('time').classList.remove('danger'); $('tLbl').textContent = mode === 'daily' ? '남은 지렁이' : '남은 시간'; $('time').textContent = mode === 'daily' ? `🐛${wormsLeft}` : mode === 'surv' ? '0:30' : '2:00'; $('barI').style.transform = 'scaleX(1)';
   flashText(mode === 'daily' ? '📅 오늘의 판!' : mode === 'surv' ? '⏳ 버텨라!' : '시작!', '#7ee07e');
+  if (mode === 'surv') { const n = +(load('sumworm_svtip') || 0); if (n < 3) { save('sumworm_svtip', String(n + 1)); const tok = ++startTok; setTimeout(() => { if (tok === startTok && state === 'play' && mode === 'surv' && !eaten) flashText('⭐칸 지나가면 2배·+2초', '#fff36b', true); }, 1300); } } // 처음 세 판만: 별 칸이 뭔지 시작하자마자 알게
+  else startTok++;
   lastT = performance.now();
 }
+let startTok = 0;
 function flashText(t, col, mini, praise){ // mini: 게임 중 '돌파' 알림은 판 위 경계(시간 막대 자리)에 작은 알약으로(칸 숫자를 가리지 않게)
   const o = $('overlay'); o.textContent = t; o.style.color = col; o.classList.toggle('mini', !!mini); o.classList.toggle('praise', !!praise);
   o.style.top = mini ? Math.max(0, $('board').offsetTop - 22) + 'px' : '';
