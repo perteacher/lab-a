@@ -604,7 +604,7 @@ function showResult(){
   rb.textContent = ''; rb.classList.toggle('near', /^😣|^😲/.test(a));
   if (a) { const s1 = document.createElement('span'); s1.textContent = a; rb.appendChild(s1); }
   if (D) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = r.streak >= 2 ? `🔥 ${r.streak}일 연속! 내일도 이어 가요` : '내일은 새 판이 열려요'; rb.appendChild(s2); }
-  else if (S) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = (r.svSaves ? `😅 5초 남기고 기사회생 ${r.svSaves}번!` : '길게 먹을수록 시간이 더 늘어요') + (r.svGold ? ` · ⭐황금 ${r.svGold}번` : ''); rb.appendChild(s2); }
+  else if (S) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = (r.svSaves ? `😅 5초 남기고 기사회생 ${r.svSaves}번!` : r.svGold ? '길게 먹을수록 시간이 더 늘어요' : '💡 ⭐칸을 지나가게 먹으면 2배·+2초') + (r.svGold ? ` · ⭐황금 ${r.svGold}번` : ''); rb.appendChild(s2); }
   else if (nx) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = `다음 칭호 ${nx[1]}까지 ${nx[0] - r.score}점`; rb.appendChild(s2); }
   const rv = $('rVs'), dv = r.score - rival;
   rv.style.display = rival ? '' : 'none'; rv.classList.toggle('win', dv > 0);
