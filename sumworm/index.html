@@ -397,7 +397,9 @@ function drawBoard(g, ox, oy, s, opts = {}){
 // ---------- 게임 상태 ----------
 let state = 'intro', target = 10, score = 0, left = TIME, path = [], pathSum = 0, lastT = 0;
 let eaten = 0, longest = 0, combo = 0, maxCombo = 0, lastEat = -99, elapsed = 0, lastTick = 99;
-let parts = [], floats = [], shake = 0, pointerId = null, lastResult = null;
+let parts = [], floats = [], shake = 0, pointerId = null, lastResult = null, lens = [];
+// 오늘의 판: 지렁이마다 길이를 숫자 이모지로 한 줄(워들처럼) → 같은 판 친구와 '어떻게 먹었나'를 판 공개 없이 비교
+const KEY = ['0️⃣','1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'], lenLine = a => a.map(n => KEY[Math.min(n, 10)]).join('');
 let hint = null, hintT = 0, lastAct = 0; // 한동안 못 먹으면 시작 칸 하나만 살짝 반짝(막힌 친구도 손이 계속 바쁘게)
 function pathColor(){ return pathSum === target ? '#ffd84d' : pathSum > target ? '#ff7b7b' : '#7ee07e'; }
 
@@ -408,7 +410,7 @@ function start(m){
   else { rng = Math.random; rival = mode === 'surv' ? (linkSurv ? vsParam : 0) : linkDay || linkSurv ? 0 : vsParam; }
   cells = 0; uid = 0;
   fillGrid(); if (mode === 'surv') { for (let k = 0; k < 2; k++) grid[2 + k * 3][1 + ((Math.random() * 5) | 0)].gold = 1; goldOn = true; } target = pickTarget(0); score = 0; left = TIME; path = []; pathSum = 0; eaten = 0; longest = 0; combo = 0; maxCombo = 0; lastEat = -99; elapsed = 0; lastTick = 99;
-  parts = []; floats = []; lastResult = null; hint = null; lastAct = 0; rivalBeaten = false; bestAtStart = +(load(bestKey()) || 0); bestBeaten = false;
+  parts = []; floats = []; lens = []; lastResult = null; hint = null; lastAct = 0; rivalBeaten = false; bestAtStart = +(load(bestKey()) || 0); bestBeaten = false;
   show('play'); layout(); state = 'play';
   $('tgtNum').textContent = target; $('tgtNum').classList.remove('sum'); $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('cb').classList.remove('on'); $('bar').classList.remove('hurry');
   $('tLbl').classList.remove('danger'); $('time').classList.remove('danger'); $('tLbl').textContent = mode === 'daily' ? '남은 지렁이' : '남은 시간'; $('time').textContent = mode === 'daily' ? `🐛${wormsLeft}` : mode === 'surv' ? '0:30' : '2:00'; $('barI').style.transform = 'scaleX(1)';
@@ -488,7 +490,7 @@ function eat(){
   score += pts; eaten++; cells += n; longest = Math.max(longest, n);
   let saved = false;
   if (mode === 'surv') { saved = left <= 5; if (saved) svSaves++; const b = svBonus(n, eaten - 1) + (gold ? 2 : 0); svBudget += b; const [tr, tc] = path[n - 1]; floats.push({ x: (tc + .5) * cs, y: Math.min(size - cs * .15, tr * cs + cs * 1.15), t: `⏳+${b.toFixed(1)}초`, col: '#9fe8ff', life: 1 }); $('bar').classList.remove('hurry'); }
-  if (mode === 'daily') { wormsLeft--; $('time').textContent = `🐛${wormsLeft}`; $('barI').style.transform = `scaleX(${wormsLeft / DAILY_N})`; }
+  if (mode === 'daily') { lens.push(n); wormsLeft--; $('time').textContent = `🐛${wormsLeft}`; $('barI').style.transform = `scaleX(${wormsLeft / DAILY_N})`; }
   sEat(n);
   const [hr, hc] = path[n - 1];
   floats.push({ x: (hc + .5) * cs, y: hr * cs, t: `+${pts}`, col: '#ffd84d', life: 1, big: true });
@@ -597,7 +599,7 @@ function finish(){
   const ghost = search(target, 'best');
   const bk = bestKey(), prev = +(load(bk) || 0), isBest = score > prev;
   if (isBest) save(bk, String(score));
-  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
+  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, lens: lens.slice(), maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
   flashText(buzzer ? '⏰ 버저비터!' : mode === 'daily' ? '🐛 10마리 끝!' : mode === 'surv' ? `⏳ ${fmtT(Math.round(Math.min(elapsed, svBudget)))} 버팀!` : '끝!', buzzer ? '#ff9ad5' : '#ffd84d');
   setTimeout(showResult, 1300);
 }
@@ -624,7 +626,7 @@ function showResult(){
   const drawMini = m => { mini.style.width = mini.style.height = m + 'px'; mini.width = mini.height = Math.round(m * d);
     const g = mini.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); drawBoard(g, 0, 0, m, { ghost: r.ghost, still: true }); };
   drawMini(m);
-  $('rMiss').innerHTML = D ? (r.bot ? `🤖 욕심쟁이 로봇(늘 제일 긴 것만) <span class="nw"><b>${r.bot}점</b> → ${r.score > r.bot ? `<b>${r.score - r.bot}점 차로 이겼다!</b>` : r.score === r.bot ? '<b>동점!</b>' : `<b>${r.bot - r.score}점</b> 모자라요`}</span><br>` : '') + '친구에게 보내서 같은 판으로 겨뤄 보세요!' : r.ghost
+  $('rMiss').innerHTML = D ? (r.bot ? `🤖 욕심쟁이 로봇(늘 제일 긴 것만) <span class="nw"><b>${r.bot}점</b> → ${r.score > r.bot ? `<b>${r.score - r.bot}점 차로 이겼다!</b>` : r.score === r.bot ? '<b>동점!</b>' : `<b>${r.bot - r.score}점</b> 모자라요`}</span><br>` : '') + (r.lens.length ? `<span class="nw">🐛 ${lenLine(r.lens)}</span><br>` : '') + '친구에게 보내서 같은 판으로 겨뤄 보세요!' : r.ghost
     ? `마지막 판에 <b>${r.ghost.length}칸 지렁이</b>(합 ${r.target})가 숨어 있었어요! 🩷<br>먹었으면 <b>+${r.ghost.length * r.ghost.length * 10 * (r.ghostGold ? 2 : 1)}점</b>${r.ghostGold ? ' (⭐황금 2배)' : ''}…`
     : '마지막 판까지 깔끔하게 먹었어요!';
   $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = !D && r.score > 0 && r.score <= MAX_SCORE ? '' : 'none'; $('rankOpen2').style.display = D ? 'none' : '';
@@ -732,7 +734,7 @@ $('shareBtn').addEventListener('click', async () => {
   if (!lastResult) return;
   const D = lastResult.mode === 'daily', S = lastResult.mode === 'surv';
   const url = location.origin + location.pathname + (lastResult.score > 0 ? (D ? `?d=${lastResult.day}&vs=${lastResult.score}` : S ? `?m=s&vs=${lastResult.score}` : `?vs=${lastResult.score}`) : '');
-  const text = D ? `📅 덧셈 지렁이 오늘의 판(${dayLabel(lastResult.day)}) ${lastResult.score}점!${lastResult.streak >= 2 ? ` (🔥${lastResult.streak}일 연속)` : ''}${lastResult.bot && lastResult.score > lastResult.bot ? ' 🤖로봇도 이김!' : ''} 같은 판, 지렁이 10마리로 나 이겨 봐` : S ? `⏳ 덧셈 지렁이 냠냠 서바이벌 ${lastResult.score}점! ${fmtT(lastResult.svTime)} 버텼어${lastResult.svSaves ? ` (😅기사회생 ${lastResult.svSaves}번)` : ''}${lastResult.svGold ? ` (⭐황금 ${lastResult.svGold}번)` : ''}. 나보다 오래 버텨 봐` : `🐛 덧셈 지렁이 ${lastResult.score}점! (${titleOf(lastResult.score)[2]}) 2분 안에 나 이겨 봐`;
+  const text = D ? `📅 덧셈 지렁이 오늘의 판(${dayLabel(lastResult.day)}) ${lastResult.score}점!${lastResult.streak >= 2 ? ` (🔥${lastResult.streak}일 연속)` : ''}${lastResult.bot && lastResult.score > lastResult.bot ? ' 🤖로봇도 이김!' : ''} 같은 판, 지렁이 10마리로 나 이겨 봐${lastResult.lens.length ? `\n🐛 ${lenLine(lastResult.lens)}` : ''}` : S ? `⏳ 덧셈 지렁이 냠냠 서바이벌 ${lastResult.score}점! ${fmtT(lastResult.svTime)} 버텼어${lastResult.svSaves ? ` (😅기사회생 ${lastResult.svSaves}번)` : ''}${lastResult.svGold ? ` (⭐황금 ${lastResult.svGold}번)` : ''}. 나보다 오래 버텨 봐` : `🐛 덧셈 지렁이 ${lastResult.score}점! (${titleOf(lastResult.score)[2]}) 2분 안에 나 이겨 봐`;
   try { if (navigator.share) { await navigator.share({ title: '덧셈 지렁이', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('링크를 복사했어요'); }
   catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
