@@ -697,8 +697,21 @@ function drawCard(){
   // 도전장 링크로 들어온 판이면 친구와의 승부도 이미지에(캡처해서 되돌려 보내기 좋게) — 판을 조금 줄여 자리 마련
   // 오늘의 판이면 🤖 로봇과의 승부도 이미지에(친구 도전장 판이면 친구 승부가 우선)
   const bv = r.score - r.bot, botLine = D && r.bot && !rival, saveLine = S && (r.svSaves > 0 || r.svGold > 0) && !rival;
-  const bs = rival || botLine || saveLine ? 580 : 640, dv = r.score - rival;
-  drawBoard(g, (W - bs) / 2, 500, bs, { ghost: r.ghost, still: true });
+  // 오늘의 판: 지렁이 10마리 길이를 워들처럼 칸 줄로(이모지 글꼴 차이 없이 코드로 그림) — 길수록 진한 노랑
+  const lenRow = D && r.lens && r.lens.length;
+  if (lenRow) {
+    const n = r.lens.length, bw = 56, gap = 10, x0 = (W - (n * bw + (n - 1) * gap)) / 2, y0 = 478, mx = Math.max(...r.lens);
+    g.font = `900 34px ${F}`; g.textBaseline = 'middle';
+    r.lens.forEach((v, i) => {
+      const x = x0 + i * (bw + gap), t = mx > 2 ? Math.max(0, (v - 2) / (mx - 2)) : 1;
+      g.fillStyle = v === mx ? '#ffd84d' : `rgba(127,224,160,${0.35 + 0.5 * t})`;
+      g.beginPath(); if (g.roundRect) g.roundRect(x, y0, bw, bw, 12); else g.rect(x, y0, bw, bw); g.fill();
+      g.fillStyle = v === mx ? '#13241a' : '#f4fbef'; g.fillText(v, x + bw / 2, y0 + bw / 2 + 2);
+    });
+    g.textBaseline = 'alphabetic';
+  }
+  const bs = lenRow ? 540 : rival || botLine || saveLine ? 580 : 640, dv = r.score - rival;
+  drawBoard(g, (W - bs) / 2, lenRow ? 556 : 500, bs, { ghost: r.ghost, still: true });
   g.fillStyle = '#ff9ad5'; g.font = `700 38px ${F}`;
   g.fillText(r.ghost ? (D ? `🩷 11번째였다면: ${r.ghost.length}칸 (합 ${r.target})` : `🩷 놓친 지렁이: ${r.ghost.length}칸 (합 ${r.target})${r.ghostGold ? ' ⭐' : ''}`) : '마지막 판까지 깔끔!', W / 2, rival || botLine || saveLine ? 1140 : 1200);
   if (rival) {
