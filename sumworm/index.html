@@ -773,15 +773,25 @@ async function fb(fn){ // 쓰는 동안만 연결, 끝나면 끊기(동시에 �
   try { return await fn(d); } finally { if (--fbBusy === 0) { try { d.goOffline(); } catch(e){} } }
 }
 async function sendScore(r, name, cls){
-  await fb(async d => { const ref = scoresRef(d, r.mode).push(); await withTimeout(ref.set({ name, score: r.score, ts: firebase.database.ServerValue.TIMESTAMP, cls }), 10000); r.sent = true; myKeys.push(ref.key); myKeys = myKeys.slice(-50); save('sumworm_keys', JSON.stringify(myKeys)); });
+  await fb(async d => {
+    const ref = scoresRef(d, r.mode).push(); await withTimeout(ref.set({ name, score: r.score, ts: firebase.database.ServerValue.TIMESTAMP, cls }), 10000); r.sent = true; myKeys.push(ref.key); myKeys = myKeys.slice(-50); save('sumworm_keys', JSON.stringify(myKeys));
+    // 등록 직후 '전체 몇 위'(같은 닉네임은 최고 기록 하나로 셈). 내 점수보다 높은 기록만 받음. 실패해도 등록은 된 것.
+    try {
+      const snap = await withTimeout(scoresRef(d, r.mode).orderByChild('score').startAt(r.score + 1).endAt(MAX_SCORE).limitToFirst(300).once('value'), 8000);
+      const names = new Set(); let n = 0; snap.forEach(c => { n++; const v = c.val() || {}; if (typeof v.name === 'string' && Number.isInteger(v.score) && v.score > r.score && v.score <= MAX_SCORE) { const k = v.name.slice(0, 10).trim(); if (k !== name.trim()) names.add(k); } });
+      r.rank = n >= 300 ? 0 : names.size + 1; // 0 = 너무 많아 셀 수 없음
+    } catch(e){ r.rank = null; }
+  });
 }
+function rankText(r){ return r.rank ? `${r.rank <= 3 ? ['🥇','🥈','🥉'][r.rank - 1] : '🏆'} 전체 ${r.rank}위` : ''; }
+function showRank(r, base){ if (lastResult !== r) return; const t = rankText(r); $('regBtn').textContent = t || base; if (r.rank === 1) { toast(`${r.mode === 'surv' ? '⏳ 서바이벌' : '⏱️ 2분'} 전체 1위! 🎉`); try { [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'triangle', .11, .05 + .07 * i)); } catch(e){} } }
 const autoOn = () => load('sumworm_auto') === '1' && !!clean(load('sumworm_name'));
 function syncAuto(){ $('autoLine').style.display = autoOn() && lastResult && lastResult.score > 0 ? '' : 'none'; }
 async function autoSend(){
   const r = lastResult; syncAuto();
   if (!r || r.sent || r.autoTried || !autoOn() || r.score <= 0 || r.score > MAX_SCORE) return;
   r.autoTried = true; r.sending = true; $('regBtn').textContent = '⏳ 자동 등록 중…';
-  try { await sendScore(r, clean(load('sumworm_name')).slice(0, 10), normCls(load('sumworm_cls') || '')); if (lastResult === r) $('regBtn').textContent = '✅ 자동 등록됨'; }
+  try { await sendScore(r, clean(load('sumworm_name')).slice(0, 10), normCls(load('sumworm_cls') || '')); showRank(r, '✅ 자동 등록됨'); }
   catch(e){ if (lastResult === r) { $('regBtn').textContent = '🏆 순위 등록'; toast('순위 서버 연결 안 됨 · 직접 등록해 보세요'); } }
   r.sending = false;
 }
@@ -815,7 +825,7 @@ $('regSend').addEventListener('click', async () => {
   $('regSend').disabled = true; $('regSend').textContent = '등록 중…'; $('regErr').textContent = '';
   try {
     await sendScore(r, name, cls);
-    $('regBtn').textContent = '✅ 등록 완료'; syncAuto();
+    showRank(r, '✅ 등록 완료'); syncAuto();
     if (autoOn()) toast('다음 판부터 자동으로 등록돼요');
     closeModal('regModal'); openRank('all', r.mode);
   } catch(e) {
