@@ -107,6 +107,7 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .chk input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
 .auto{font-size:13px;color:var(--dim);margin:-4px 0 0}
 .auto button{font-size:13px;padding:4px}
+.gapup{font-size:14px;color:#ffd84d;font-weight:700;margin:-4px 0 0}
 .clsrow input{flex:1}
 .clsrow button{width:auto;padding:10px 14px;font-size:15px}
 footer{flex:none;margin:10px 0 14px;text-align:center;font-size:12px;color:#5d7a63}
@@ -160,6 +161,7 @@ body[data-s="play"] footer{display:none}
       <button class="ghost" id="regBtn">🏆 순위 등록</button>
       <button class="ghost" id="rankOpen2">📋 순위 보기</button>
     </div>
+    <div class="gapup" id="gapUp" style="display:none"></div>
     <div class="auto" id="autoLine" style="display:none">⚡ 자동 등록 켜짐 · <button class="linkbtn" id="autoOff">끄기</button></div>
     <div class="row">
       <button class="ghost" id="saveBtn">📸 결과 저장</button>
@@ -629,7 +631,7 @@ function showResult(){
   $('rMiss').innerHTML = D ? (r.bot ? `🤖 욕심쟁이 로봇(늘 제일 긴 것만) <span class="nw"><b>${r.bot}점</b> → ${r.score > r.bot ? `<b>${r.score - r.bot}점 차로 이겼다!</b>` : r.score === r.bot ? '<b>동점!</b>' : `<b>${r.bot - r.score}점</b> 모자라요`}</span><br>` : '') + (r.lens.length ? `<span class="nw">🐛 ${lenLine(r.lens)}</span><br>` : '') + '친구에게 보내서 같은 판으로 겨뤄 보세요!' : r.ghost
     ? `마지막 판에 <b>${r.ghost.length}칸 지렁이</b>(합 ${r.target})가 숨어 있었어요! 🩷<br>먹었으면 <b>+${r.ghost.length * r.ghost.length * 10 * (r.ghostGold ? 2 : 1)}점</b>${r.ghostGold ? ' (⭐황금 2배)' : ''}…`
     : '마지막 판까지 깔끔하게 먹었어요!';
-  $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = !D && r.score > 0 && r.score <= MAX_SCORE ? '' : 'none'; $('rankOpen2').style.display = D ? 'none' : '';
+  $('gapUp').style.display = 'none'; $('regBtn').textContent = '🏆 순위 등록'; $('regBtn').style.display = !D && r.score > 0 && r.score <= MAX_SCORE ? '' : 'none'; $('rankOpen2').style.display = D ? 'none' : '';
   $('againBtn').textContent = D ? '같은 판 다시!' : '한 판 더!';
   state = 'result'; show('result'); if (D) $('autoLine').style.display = 'none'; else autoSend();
   { // 작은 폰·앱 안 브라우저(세로 560px대)에서도 '한 판 더'가 첫 화면 안에 보이게: 넘치는 만큼 미니 판만 줄임
@@ -793,13 +795,15 @@ async function sendScore(r, name, cls){
     // 등록 직후 '전체 몇 위'(같은 닉네임은 최고 기록 하나로 셈). 내 점수보다 높은 기록만 받음. 실패해도 등록은 된 것.
     try {
       const snap = await withTimeout(scoresRef(d, r.mode).orderByChild('score').startAt(r.score + 1).endAt(MAX_SCORE).limitToFirst(300).once('value'), 8000);
-      const names = new Set(); let n = 0; snap.forEach(c => { n++; const v = c.val() || {}; if (typeof v.name === 'string' && Number.isInteger(v.score) && v.score > r.score && v.score <= MAX_SCORE) { const k = v.name.slice(0, 10).trim(); if (k !== name.trim()) names.add(k); } });
+      const names = new Map(); let n = 0; snap.forEach(c => { n++; const v = c.val() || {}; if (typeof v.name === 'string' && Number.isInteger(v.score) && v.score > r.score && v.score <= MAX_SCORE) { const k = v.name.slice(0, 10).trim(); if (k !== name.trim()) names.set(k, Math.max(names.get(k) || 0, v.score)); } });
       r.rank = n >= 300 ? 0 : names.size + 1; // 0 = 너무 많아 셀 수 없음
+      r.upGap = r.rank > 1 ? Math.min(...names.values()) - r.score : 0; // 바로 위 등수(닉네임별 최고 기록 중 가장 낮은 것)까지 남은 점수
     } catch(e){ r.rank = null; }
   });
 }
 function rankText(r){ return r.rank ? `${r.rank <= 3 ? ['🥇','🥈','🥉'][r.rank - 1] : '🏆'} 전체 ${r.rank}위` : ''; }
-function showRank(r, base){ if (lastResult !== r) return; const t = rankText(r); $('regBtn').textContent = t || base; if (r.rank === 1) { toast(`${r.mode === 'surv' ? '⏳ 서바이벌' : '⏱️ 2분'} 전체 1위! 🎉`); try { [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'triangle', .11, .05 + .07 * i)); } catch(e){} } }
+function showRank(r, base){ if (lastResult !== r) return; const t = rankText(r); $('regBtn').textContent = t || base;
+  const gu = $('gapUp'); gu.style.display = r.upGap ? '' : 'none'; gu.textContent = r.upGap ? `🏃 ${r.rank - 1}위까지 딱 ${r.upGap}점! 한 판 더?` : ''; if (r.rank === 1) { toast(`${r.mode === 'surv' ? '⏳ 서바이벌' : '⏱️ 2분'} 전체 1위! 🎉`); try { [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'triangle', .11, .05 + .07 * i)); } catch(e){} } }
 const autoOn = () => load('sumworm_auto') === '1' && !!clean(load('sumworm_name'));
 function syncAuto(){ $('autoLine').style.display = autoOn() && lastResult && lastResult.score > 0 ? '' : 'none'; }
 async function autoSend(){
