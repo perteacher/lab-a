@@ -49,7 +49,10 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .cb.on{opacity:1}
 .cb em{font-style:normal;display:block;line-height:11px}
 .cb i{display:block;height:3px;margin-top:1px;max-width:84px;background:var(--good);border-radius:9px;transform-origin:left}
-.hud .box3::after{content:"";display:block;height:17px}
+.hud .box3 .cb{color:#9fe8ff;text-align:right} /* 서바이벌: 먹을 때 늘어난 시간이 남은 시간 바로 아래에 보이게(자리는 늘 비워 둠 → 높이 그대로) */
+#time.gain{animation:gn .6s ease-out;transform-origin:right center}
+@keyframes gn{0%{transform:scale(1.35);color:#9fe8ff}100%{transform:scale(1)}}
+.bar.gain{box-shadow:0 0 0 2px #9fe8ff}
 .tgt{background:var(--accent);color:#2a2100;border-radius:18px;padding:4px 12px 6px;min-width:118px;transition:transform .15s}
 .tgt small{display:block;font-size:12px;font-weight:700;opacity:.75}
 .tgt b{display:block;height:34px;font-size:34px;line-height:34px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -137,7 +140,7 @@ body[data-s="play"] footer{display:none}
     <div class="hud" id="hud">
       <div class="box1">점수<b id="score">0</b><span class="cb" id="cb"><em id="cbT"></em><i id="cbI"></i></span></div>
       <div class="tgt" id="tgt"><small id="tgtLbl">목표</small><b id="tgtNum">10</b></div>
-      <div class="box1 box3"><span id="tLbl">남은 시간</span><b id="time">2:00</b></div>
+      <div class="box1 box3"><span id="tLbl">남은 시간</span><b id="time">2:00</b><span class="cb" id="tGain"></span></div>
     </div>
     <div class="bar" id="bar"><i id="barI"></i></div>
     <canvas id="board"></canvas>
@@ -414,7 +417,7 @@ function start(m){
   fillGrid(); if (mode === 'surv') { for (let k = 0; k < 2; k++) grid[2 + k * 3][1 + ((Math.random() * 5) | 0)].gold = 1; goldOn = true; } target = pickTarget(0); score = 0; left = TIME; path = []; pathSum = 0; eaten = 0; longest = 0; combo = 0; maxCombo = 0; lastEat = -99; elapsed = 0; lastTick = 99;
   parts = []; floats = []; lens = []; lastResult = null; hint = null; lastAct = 0; rivalBeaten = false; bestAtStart = +(load(bestKey()) || 0); bestBeaten = false;
   show('play'); layout(); state = 'play';
-  $('tgtNum').textContent = target; $('tgtNum').classList.remove('sum'); $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('cb').classList.remove('on'); $('bar').classList.remove('hurry');
+  $('tgtNum').textContent = target; $('tgtNum').classList.remove('sum'); $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('cb').classList.remove('on'); $('tGain').classList.remove('on'); $('bar').classList.remove('hurry', 'gain'); $('time').classList.remove('gain');
   $('tLbl').classList.remove('danger'); $('time').classList.remove('danger'); $('tLbl').textContent = mode === 'daily' ? '남은 지렁이' : '남은 시간'; $('time').textContent = mode === 'daily' ? `🐛${wormsLeft}` : mode === 'surv' ? '0:30' : '2:00'; $('barI').style.transform = 'scaleX(1)';
   flashText(mode === 'daily' ? '📅 오늘의 판!' : mode === 'surv' ? '⏳ 버텨라!' : '시작!', '#7ee07e');
   if (mode === 'surv') { const n = +(load('sumworm_svtip') || 0); if (n < 3) { save('sumworm_svtip', String(n + 1)); const tok = ++startTok; setTimeout(() => { if (tok === startTok && state === 'play' && mode === 'surv' && !eaten) flashText('⭐칸 지나가면 2배·+2초', '#fff36b', true); }, 1300); } } // 처음 세 판만: 별 칸이 뭔지 시작하자마자 알게
@@ -484,6 +487,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) dropD
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 const PRAISE = { 4: '좋아!', 5: '길다!', 6: '꿈틀꿈틀!', 7: '왕지렁이!', 8: '대왕지렁이!!', 9: '전설의 지렁이!!!' };
+// 서바이벌 핵심 규칙 '먹으면 시간 +'를 판 위 글자뿐 아니라 남은 시간 칸에서도 보이게: 시계가 파랗게 튀고 바로 아래 '+n초', 막대 테두리 반짝
+function svGainFx(b){
+  const t = $('time'), g = $('tGain'), bar = $('bar');
+  g.textContent = `⏳ +${b.toFixed(1)}초`; g.classList.add('on'); clearTimeout(g._h); g._h = setTimeout(() => g.classList.remove('on'), 1100);
+  t.classList.remove('gain'); bar.classList.remove('gain'); void t.offsetWidth; t.classList.add('gain'); bar.classList.add('gain');
+  clearTimeout(bar._h); bar._h = setTimeout(() => { bar.classList.remove('gain'); t.classList.remove('gain'); }, 600);
+}
 function eat(){
   const n = path.length;
   combo = mode !== 'daily' && elapsed - lastEat <= 3 ? combo + 1 : 1; lastEat = elapsed; maxCombo = Math.max(maxCombo, combo); // 오늘의 판은 생각하는 퍼즐이라 콤보 없음
@@ -491,7 +501,7 @@ function eat(){
   const pts = Math.round(n * n * 10 * (1 + .1 * (Math.min(combo, 11) - 1)) * (gold ? 2 : 1));
   score += pts; eaten++; cells += n; longest = Math.max(longest, n);
   let saved = false;
-  if (mode === 'surv') { saved = left <= 5; if (saved) svSaves++; const b = svBonus(n, eaten - 1) + (gold ? 2 : 0); svBudget += b; const [tr, tc] = path[n - 1]; floats.push({ x: (tc + .5) * cs, y: Math.min(size - cs * .15, tr * cs + cs * 1.15), t: `⏳+${b.toFixed(1)}초`, col: '#9fe8ff', life: 1 }); $('bar').classList.remove('hurry'); }
+  if (mode === 'surv') { saved = left <= 5; if (saved) svSaves++; const b = svBonus(n, eaten - 1) + (gold ? 2 : 0); svBudget += b; const [tr, tc] = path[n - 1]; floats.push({ x: (tc + .5) * cs, y: Math.min(size - cs * .15, tr * cs + cs * 1.15), t: `⏳+${b.toFixed(1)}초`, col: '#9fe8ff', life: 1 }); $('bar').classList.remove('hurry'); svGainFx(b); }
   if (mode === 'daily') { lens.push(n); wormsLeft--; $('time').textContent = `🐛${wormsLeft}`; $('barI').style.transform = `scaleX(${wormsLeft / DAILY_N})`; }
   sEat(n);
   const [hr, hc] = path[n - 1];
