@@ -31,7 +31,7 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .linkbtn{background:none;color:var(--dim);font-size:15px;font-weight:600;padding:8px;width:auto;text-decoration:underline;text-underline-offset:3px}
 .best{color:var(--dim);font-size:14px}
 .vs{display:inline-block;align-self:center;margin:2px auto;padding:6px 14px;border-radius:999px;background:rgba(255,179,92,.16);color:#ffb35c;font-weight:800;font-size:15px}.vs.win{background:rgba(255,216,77,.18);color:#ffd84d}
-#rBest span{display:inline-block}#rBest span+span::before{content:'·';margin:0 6px;opacity:.6}#rBest.near span:first-child{color:#ffb35c;font-weight:700}@media(max-width:520px){#rBest span{display:block}#rBest span+span::before{content:none}}
+#rBest span{display:inline-block}#rBest span+span::before{content:'·';margin:0 6px;opacity:.6}#rBest.near span:first-child{color:#ffb35c;font-weight:700}#rBest .tl{color:#7fd4ff;font-weight:700}@media(max-width:520px){#rBest span{display:block}#rBest span+span::before{content:none}}
 .row{display:flex;gap:10px;width:100%;max-width:320px}
 .row button{flex:1}
 .row .linkbtn{flex:none}
@@ -611,7 +611,10 @@ function finish(){
   const ghost = search(target, 'best');
   const bk = bestKey(), prev = +(load(bk) || 0), isBest = score > prev;
   if (isBest) save(bk, String(score));
-  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, lens: lens.slice(), maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
+  // ⏳ 서바이벌 '최장 버틴 시간'은 점수와 따로 기억(점수는 못 넘어도 "더 오래 버텼다"가 남게)
+  const svT = mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, svPT = mode === 'surv' ? +(load('sumworm_svtime') || 0) : 0;
+  if (svT > svPT) save('sumworm_svtime', String(svT));
+  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: svT, svPT, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, lens: lens.slice(), maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
   flashText(buzzer ? '⏰ 버저비터!' : mode === 'daily' ? '🐛 10마리 끝!' : mode === 'surv' ? `⏳ ${fmtT(Math.round(Math.min(elapsed, svBudget)))} 버팀!` : '끝!', buzzer ? '#ff9ad5' : '#ffd84d');
   setTimeout(showResult, 1300);
 }
@@ -627,7 +630,9 @@ function showResult(){
   rb.textContent = ''; rb.classList.toggle('near', /^😣|^😲/.test(a));
   if (a) { const s1 = document.createElement('span'); s1.textContent = a; rb.appendChild(s1); }
   if (D) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = r.streak >= 2 ? `🔥 ${r.streak}일 연속! 내일도 이어 가요` : '내일은 새 판이 열려요'; rb.appendChild(s2); }
-  else if (S) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = (r.svSaves ? `😅 5초 남기고 기사회생 ${r.svSaves}번!` : r.svGold ? '길게 먹을수록 시간이 더 늘어요' : '💡 ⭐칸을 지나가게 먹으면 2배·+2초') + (r.svGold ? ` · ⭐황금 ${r.svGold}번` : ''); rb.appendChild(s2); }
+  else if (S) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = (r.svSaves ? `😅 5초 남기고 기사회생 ${r.svSaves}번!` : r.svGold ? '길게 먹을수록 시간이 더 늘어요' : '💡 ⭐칸을 지나가게 먹으면 2배·+2초') + (r.svGold ? ` · ⭐황금 ${r.svGold}번` : ''); rb.appendChild(s2);
+    const tg = r.svPT - r.svTime, tl = r.svTime > r.svPT && r.svPT ? `⏱️ 최장 버팀 경신! (전 ${fmtT(r.svPT)} → ${fmtT(r.svTime)})` : r.svPT && tg >= 0 && tg <= 15 ? (tg ? `⏱️ 최장 ${fmtT(r.svPT)}까지 딱 ${tg}초!` : `⏱️ 최장 기록(${fmtT(r.svPT)})과 똑같이 버팀!`) : '';
+    if (tl) { const s3 = document.createElement('span'); s3.className = 'nx tl'; s3.textContent = tl; rb.appendChild(s3);} }
   else if (nx) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = `다음 칭호 ${nx[1]}까지 ${nx[0] - r.score}점`; rb.appendChild(s2); }
   const rv = $('rVs'), dv = r.score - rival;
   rv.style.display = rival ? '' : 'none'; rv.classList.toggle('win', dv > 0);
@@ -657,7 +662,7 @@ $('againBtn').addEventListener('click', () => start(mode));
 $('homeBtn').addEventListener('click', () => { state = 'intro'; bestLine(); show('intro'); });
 function bestLine(){ const b = +(load('sumworm_best') || 0), k = kstDay(), db = +(load(`sumworm_db_${k}`) || 0);
   const sv = +(load('sumworm_svbest') || 0);
-  $('bestLine').textContent = [b ? `2분 최고 ${b}점` : '', db ? `오늘의 판 최고 ${db}점` : '', sv ? `서바이벌 최고 ${sv}점` : ''].filter(Boolean).join(' · ');
+  $('bestLine').textContent = [b ? `2분 최고 ${b}점` : '', db ? `오늘의 판 최고 ${db}점` : '', sv ? `서바이벌 최고 ${sv}점` + (+(load('sumworm_svtime') || 0) ? `(${fmtT(+load('sumworm_svtime'))})` : '') : ''].filter(Boolean).join(' · ');
   const st = streakNow(), sb = $('dailyBtn').querySelector('small');
   sb.textContent = st.alive ? `🔥 오늘 하면 ${st.n + 1}일 연속! · 지렁이 10마리` : st.done && st.n >= 2 ? `🔥 ${st.n}일 연속 중 · 같은 판 다시 도전 가능` : '모두 같은 판 · 지렁이 10마리 · 시간 제한 없음';
   // 🤖 첫 화면에서 로봇 알리기: 오늘의 판에 들어가기 전부터 '이길 상대'가 보이게(기기 안 계산, 날짜별 저장)
