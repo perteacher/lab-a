@@ -707,7 +707,12 @@ function drawCard(){
   const g = c.getContext('2d'); g.fillStyle = '#13241a'; g.fillRect(0, 0, W, H);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const D = r.mode === 'daily', S = r.mode === 'surv';
-  g.fillStyle = '#9fb8a4'; g.font = `700 44px ${F}`; g.fillText(D ? `🐛 덧셈 지렁이 · 📅 오늘의 판 ${dayLabel(r.day)}` : S ? '🐛 덧셈 지렁이 · ⏳ 냠냠 서바이벌' : '🐛 덧셈 지렁이', W / 2, 100);
+  g.fillStyle = '#9fb8a4'; g.font = `700 44px ${F}`;
+  // 순위 등록 직후 등수를 알면 이미지 맨 위에도(캡처 한 장으로 "나 전체 2위") — 너무 길면 줄여서, 그래도 길면 생략
+  const rk = !D && r.rank ? rankText(r) : '', hd = D ? `🐛 덧셈 지렁이 · 📅 오늘의 판 ${dayLabel(r.day)}` : S ? '🐛 덧셈 지렁이 · ⏳ 냠냠 서바이벌' : '🐛 덧셈 지렁이';
+  const hdr = !rk ? hd : [hd + ' · ' + rk, (S ? '⏳ 냠냠 서바이벌' : '🐛 덧셈 지렁이') + ' · ' + rk].find(t => g.measureText(t).width <= W - 80) || hd;
+  if (rk && hdr !== hd) { const i = hdr.lastIndexOf(' · '), a = hdr.slice(0, i + 3); g.textAlign = 'left'; const x = (W - g.measureText(hdr).width) / 2; g.fillText(a, x, 100); g.fillStyle = '#ffd84d'; g.fillText(rk, x + g.measureText(a).width, 100); g.textAlign = 'center'; }
+  else g.fillText(hdr, W / 2, 100);
   g.fillStyle = '#ffd84d'; g.font = `900 190px ${F}`; g.fillText(r.score, W / 2, 290);
   g.fillStyle = '#f4fbef'; g.font = `800 64px ${F}`; g.fillText(D ? `지렁이 10마리 · 평균 ${r.avg}칸` : S ? `⏳ ${fmtT(r.svTime)} 버팀!` : `${T[1]} ${T[2]}`, W / 2, 380);
   g.fillStyle = '#9fb8a4'; g.font = `600 38px ${F}`; g.fillText(D ? `최장 ${r.longest}칸 · ${r.streak >= 2 ? `🔥 ${r.streak}일 연속` : `오늘 ${r.tries}번째 도전`} · 같은 판, 너는 몇 점?` : `먹은 지렁이 ${r.eaten} · 최장 ${r.longest}칸 · 최대 콤보 ${r.maxCombo}`, W / 2, 450);
@@ -762,9 +767,9 @@ $('saveBtn').addEventListener('click', () => {
 $('sheetClose').addEventListener('click', () => $('sheet').classList.remove('on'));
 $('shareBtn').addEventListener('click', async () => {
   if (!lastResult) return;
-  const D = lastResult.mode === 'daily', S = lastResult.mode === 'surv';
+  const D = lastResult.mode === 'daily', S = lastResult.mode === 'surv', rk = !D && lastResult.rank ? rankText(lastResult) : ''; // 등록 직후 등수도 공유 문구에
   const url = location.origin + location.pathname + (lastResult.score > 0 ? (D ? `?d=${lastResult.day}&vs=${lastResult.score}` : S ? `?m=s&vs=${lastResult.score}` : `?vs=${lastResult.score}`) : '');
-  const text = D ? `📅 덧셈 지렁이 오늘의 판(${dayLabel(lastResult.day)}) ${lastResult.score}점!${lastResult.streak >= 2 ? ` (🔥${lastResult.streak}일 연속)` : ''}${lastResult.bot && lastResult.score > lastResult.bot ? ' 🤖로봇도 이김!' : ''} 같은 판, 지렁이 10마리로 나 이겨 봐${lastResult.lens.length ? `\n🐛 ${lenLine(lastResult.lens)}` : ''}` : S ? `⏳ 덧셈 지렁이 냠냠 서바이벌 ${lastResult.score}점! ${fmtT(lastResult.svTime)} 버텼어${lastResult.svSaves ? ` (😅기사회생 ${lastResult.svSaves}번)` : ''}${lastResult.svGold ? ` (⭐황금 ${lastResult.svGold}번)` : ''}. 나보다 오래 버텨 봐` : `🐛 덧셈 지렁이 ${lastResult.score}점! (${titleOf(lastResult.score)[2]}) 2분 안에 나 이겨 봐`;
+  const text = D ? `📅 덧셈 지렁이 오늘의 판(${dayLabel(lastResult.day)}) ${lastResult.score}점!${lastResult.streak >= 2 ? ` (🔥${lastResult.streak}일 연속)` : ''}${lastResult.bot && lastResult.score > lastResult.bot ? ' 🤖로봇도 이김!' : ''} 같은 판, 지렁이 10마리로 나 이겨 봐${lastResult.lens.length ? `\n🐛 ${lenLine(lastResult.lens)}` : ''}` : S ? `⏳ 덧셈 지렁이 냠냠 서바이벌 ${lastResult.score}점! ${fmtT(lastResult.svTime)} 버텼어${lastResult.svSaves ? ` (😅기사회생 ${lastResult.svSaves}번)` : ''}${lastResult.svGold ? ` (⭐황금 ${lastResult.svGold}번)` : ''}${rk ? ` · ${rk}` : ''}. 나보다 오래 버텨 봐` : `🐛 덧셈 지렁이 ${lastResult.score}점! (${titleOf(lastResult.score)[2]})${rk ? ` ${rk}!` : ''} 2분 안에 나 이겨 봐`;
   try { if (navigator.share) { await navigator.share({ title: '덧셈 지렁이', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('링크를 복사했어요'); }
   catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
