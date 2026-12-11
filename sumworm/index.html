@@ -613,10 +613,12 @@ function finish(){
   const ghost = search(target, 'best');
   const bk = bestKey(), prev = +(load(bk) || 0), isBest = score > prev;
   if (isBest) save(bk, String(score));
+  // 📈 지난 판과 비교: 최고 기록은 못 넘어도 "지난 판보다 올랐다/아깝다"가 보이게(모드별·오늘의 판은 날짜별, 기기 안에만)
+  const lk = bk + '_l', pl = load(lk), prevLast = pl === null ? null : +pl; save(lk, String(score));
   // ⏳ 서바이벌 '최장 버틴 시간'은 점수와 따로 기억(점수는 못 넘어도 "더 오래 버텼다"가 남게)
   const svT = mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, svPT = mode === 'surv' ? +(load('sumworm_svtime') || 0) : 0;
   if (svT > svPT) save('sumworm_svtime', String(svT));
-  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: svT, svPT, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, eaten, longest, lens: lens.slice(), maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
+  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: svT, svPT, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, prevLast, eaten, longest, lens: lens.slice(), maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
   flashText(buzzer ? '⏰ 버저비터!' : mode === 'daily' ? '🐛 10마리 끝!' : mode === 'surv' ? `⏳ ${fmtT(Math.round(Math.min(elapsed, svBudget)))} 버팀!` : '끝!', buzzer ? '#ff9ad5' : '#ffd84d');
   setTimeout(showResult, 1300);
 }
@@ -630,7 +632,8 @@ function showResult(){
   const a = r.isBest && r.score > 0 ? '🎉 내 최고 기록!' : !r.best ? '' : gap === 0 ? '😲 최고 기록과 동점!'
     : gap <= Math.max(100, r.best * .15) ? `😣 최고 기록 ${r.best}점까지 딱 ${gap}점!` : `내 최고 기록 ${r.best}점`;
   rb.textContent = ''; rb.classList.toggle('near', /^😣|^😲/.test(a));
-  if (a) { const s1 = document.createElement('span'); s1.textContent = a; rb.appendChild(s1); }
+  const dl = r.prevLast === null || r.prevLast === r.score ? '' : r.score > r.prevLast ? ` (지난 판보다 ▲${r.score - r.prevLast})` : ` (지난 판보다 ▼${r.prevLast - r.score})`;
+  if (a) { const s1 = document.createElement('span'); s1.textContent = a + dl; rb.appendChild(s1); }
   if (D) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = r.streak >= 2 ? `🔥 ${r.streak}일 연속! 내일도 이어 가요` : '내일은 새 판이 열려요'; rb.appendChild(s2); }
   else if (S) { const s2 = document.createElement('span'); s2.className = 'nx'; s2.textContent = (r.svSaves ? `😅 5초 남기고 기사회생 ${r.svSaves}번!` : r.svGold ? '길게 먹을수록 시간이 더 늘어요' : '💡 ⭐칸을 지나가게 먹으면 2배·+2초') + (r.svGold ? ` · ⭐황금 ${r.svGold}번` : ''); rb.appendChild(s2);
     const tg = r.svPT - r.svTime, tl = r.svTime > r.svPT && r.svPT ? `⏱️ 최장 버팀 경신! (전 ${fmtT(r.svPT)} → ${fmtT(r.svTime)})` : r.svPT && tg >= 0 && tg <= 15 ? (tg ? `⏱️ 최장 ${fmtT(r.svPT)}까지 딱 ${tg}초!` : `⏱️ 최장 기록(${fmtT(r.svPT)})과 똑같이 버팀!`) : '';
