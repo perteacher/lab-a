@@ -774,7 +774,10 @@ $('shareBtn').addEventListener('click', async () => {
   if (!lastResult) return;
   const D = lastResult.mode === 'daily', S = lastResult.mode === 'surv', rk = D ? '' : [lastResult.rank ? rankText(lastResult) : '', clsText(lastResult)].filter(Boolean).join(' · '); // 등록 직후 등수(전체·우리 반)도 공유 문구에
   const url = location.origin + location.pathname + (lastResult.score > 0 ? (D ? `?d=${lastResult.day}&vs=${lastResult.score}` : S ? `?m=s&vs=${lastResult.score}` : `?vs=${lastResult.score}`) : '');
-  const text = D ? `📅 덧셈 지렁이 오늘의 판(${dayLabel(lastResult.day)}) ${lastResult.score}점!${lastResult.streak >= 2 ? ` (🔥${lastResult.streak}일 연속)` : ''}${lastResult.bot && lastResult.score > lastResult.bot ? ' 🤖로봇도 이김!' : ''} 같은 판, 지렁이 10마리로 나 이겨 봐${lastResult.lens.length ? `\n🐛 ${lenLine(lastResult.lens)}` : ''}` : S ? `⏳ 덧셈 지렁이 냠냠 서바이벌 ${lastResult.score}점! ${fmtT(lastResult.svTime)} 버텼어${lastResult.svSaves ? ` (😅기사회생 ${lastResult.svSaves}번)` : ''}${lastResult.svGold ? ` (⭐황금 ${lastResult.svGold}번)` : ''}${rk ? ` · ${rk}` : ''}. 나보다 오래 버텨 봐` : `🐛 덧셈 지렁이 ${lastResult.score}점! (${titleOf(lastResult.score)[2]})${rk ? ` ${rk}!` : ''} 2분 안에 나 이겨 봐`;
+  let text = D ? `📅 덧셈 지렁이 오늘의 판(${dayLabel(lastResult.day)}) ${lastResult.score}점!${lastResult.streak >= 2 ? ` (🔥${lastResult.streak}일 연속)` : ''}${lastResult.bot && lastResult.score > lastResult.bot ? ' 🤖로봇도 이김!' : ''} 같은 판, 지렁이 10마리로 나 이겨 봐${lastResult.lens.length ? `\n🐛 ${lenLine(lastResult.lens)}` : ''}` : S ? `⏳ 덧셈 지렁이 냠냠 서바이벌 ${lastResult.score}점! ${fmtT(lastResult.svTime)} 버텼어${lastResult.svSaves ? ` (😅기사회생 ${lastResult.svSaves}번)` : ''}${lastResult.svGold ? ` (⭐황금 ${lastResult.svGold}번)` : ''}${rk ? ` · ${rk}` : ''}. 나보다 오래 버텨 봐` : `🐛 덧셈 지렁이 ${lastResult.score}점! (${titleOf(lastResult.score)[2]})${rk ? ` ${rk}!` : ''} 2분 안에 나 이겨 봐`;
+  // 도전장 링크로 들어온 판이면 승부 결과를 맨 앞에(받은 도전장에 바로 '답장' — 링크엔 내 점수가 새 도전장으로 붙음)
+  const dv = lastResult.score - rival, vsTxt = !rival ? '' : dv > 0 ? `🥊 네 도전장(${rival}점) 깼다! +${dv}점\n` : dv === 0 ? `🥊 네 도전장(${rival}점)이랑 동점!\n` : `🥊 네 도전장(${rival}점)까지 ${-dv}점 모자람… 다시 간다\n`;
+  text = vsTxt + text;
   try { if (navigator.share) { await navigator.share({ title: '덧셈 지렁이', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('링크를 복사했어요'); }
   catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
