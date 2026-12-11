@@ -104,6 +104,7 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .rank li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank li .sc{font-weight:700}
 .rank li.me{background:#30502f;border-radius:10px}
+.rank li.gap{justify-content:center;color:var(--dim);font-size:13px;padding:6px;border-bottom:0}
 .rank .msg{justify-content:center;color:var(--dim);border:0;padding:24px 6px;text-align:center}
 .clsrow{display:flex;gap:8px}
 .chk{flex-direction:row!important;align-items:center;gap:10px!important;color:var(--fg)!important;font-size:15px!important}
@@ -895,13 +896,21 @@ function rankMsg(t){ $('rankList').innerHTML = ''; const li = document.createEle
 function renderRank(rows){
   const ol = $('rankList'); ol.innerHTML = '';
   if (!rows.length) { rankMsg('아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!'); return; }
-  rows.forEach((x, i) => {
+  const row = (x, i) => {
     const li = document.createElement('li'); if (x.mine) li.className = 'me';
     const n = document.createElement('span'); n.className = 'n'; n.textContent = i < 3 ? ['🥇','🥈','🥉'][i] : String(i + 1);
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = x.name;
     const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = `${x.score}점`;
-    li.append(n, nm, sc); ol.appendChild(li);
-  });
+    li.append(n, nm, sc); ol.appendChild(li); return li;
+  };
+  rows.slice(0, 20).forEach(row);
+  // 20위 밖이어도 내 자리는 보이게: '⋯' 아래 내 줄 + 20위까지 남은 점수
+  const mi = rows.findIndex(x => x.mine);
+  if (mi >= 20) {
+    const gap = document.createElement('li'); gap.className = 'gap'; gap.textContent = `⋯ 20위까지 ${rows[19].score - rows[mi].score + 1}점 더!`; ol.appendChild(gap);
+    row(rows[mi], mi);
+  }
+  const me = ol.querySelector('li.me'); if (me && me.scrollIntoView) setTimeout(() => { try { me.scrollIntoView({ block: 'nearest' }); } catch(e){} }, 0);
 }
 function rowsOf(snap){
   const rows = [];
@@ -909,7 +918,7 @@ function rowsOf(snap){
   rows.sort((a, b) => b.score - a.score || a.ts - b.ts);
   const seen = new Map(), out = []; // 같은 닉네임은 최고 기록 하나만(한 명이 순위표를 다 채우지 않게)
   rows.forEach(x => { const k = x.name.trim(); if (seen.has(k)) { if (myKeys.includes(x.key)) seen.get(k).mine = true; return; } x.mine = myKeys.includes(x.key); seen.set(k, x); out.push(x); });
-  return out.slice(0, 20);
+  return out;
 }
 async function loadRank(){
   const my = ++rankSeq;
