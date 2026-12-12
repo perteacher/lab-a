@@ -77,7 +77,7 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 @keyframes ov{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}70%{opacity:1;transform:scale(1)}100%{opacity:0}}
 .overlay.praise.on{animation:pr .8s ease-out forwards} /* 게임 중 칭찬: 짧게 떴다가 위로 흩어짐 — 다음 지렁이를 찾는 동안 판 숫자를 오래 가리지 않게 */
 @keyframes pr{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.12)}40%{opacity:.85;transform:scale(1) translateY(-.15em)}100%{opacity:0;transform:scale(.95) translateY(-.9em)}}
-.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:999px;font-size:14px;width:max-content;max-width:calc(100vw - 32px);text-align:center;word-break:keep-all;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 .sheet{position:fixed;inset:0;background:rgba(6,14,9,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px 16px;z-index:8}
 .sheet.on{display:flex}
@@ -113,7 +113,7 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .auto button{font-size:13px;padding:4px}
 .gapup{font-size:14px;color:#ffd84d;font-weight:700;margin:-4px 0 0}
 .clsrk{font-size:14px;color:#9fe3ff;font-weight:700;margin:-4px 0 0;word-break:keep-all}
-.clsrow input{flex:1}
+.clsrow input{flex:1;min-width:0}
 .clsrow button{width:auto;padding:10px 14px;font-size:15px}
 footer{flex:none;margin:10px 0 14px;text-align:center;font-size:12px;color:#5d7a63}
 footer a{color:#5d7a63}
@@ -200,7 +200,7 @@ body[data-s="play"] footer{display:none}
     <h2>🏆 덧셈 지렁이 순위</h2>
     <div class="tabs gm"><button id="gmN" class="on">⏱️ 2분</button><button id="gmS">⏳ 서바이벌</button></div>
     <div class="tabs"><button id="tabAll" class="on">전체</button><button id="tabCls">우리 반</button></div>
-    <div class="clsrow" id="clsRow" style="display:none"><input id="clsView" maxlength="10" autocomplete="off" placeholder="반 코드 입력"><button id="clsGo">보기</button></div>
+    <div class="clsrow" id="clsRow" style="display:none"><input id="clsView" maxlength="10" autocomplete="off" placeholder="반 코드 입력"><button id="clsGo">보기</button><button id="clsInv" title="우리 반 초대 링크">🔗 초대</button></div>
     <ol class="rank" id="rankList"></ol>
     <p class="note" style="text-align:center">점수가 높을수록 위로 · TOP 20 · 같은 닉네임은 최고 기록 하나만</p>
     <button class="ghost" id="rankClose">닫기</button>
@@ -755,7 +755,7 @@ function drawCard(){
   g.fillStyle = '#5d7a63'; g.font = `500 34px ${F}`; g.fillText('perteacher.github.io/lab-a/sumworm', W / 2, 1290);
   return c;
 }
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
+function toast(msg, ms){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms || 1800); }
 $('saveBtn').addEventListener('click', () => {
   if (!lastResult) return;
   const c = drawCard();
@@ -951,6 +951,18 @@ $('gmS').addEventListener('click', () => { rankGm = 'surv'; loadRank(); });
 $('tabAll').addEventListener('click', () => { rankTab = 'all'; loadRank(); });
 $('tabCls').addEventListener('click', () => { rankTab = 'cls'; loadRank(); });
 $('clsGo').addEventListener('click', loadRank);
+// 🔗 우리 반 초대 링크: ?c=반코드 로 들어온 친구는 반 코드가 자동으로 채워져서, 등록하면 바로 같은 '우리 반' 순위에 들어감
+$('clsInv').addEventListener('click', async () => {
+  const code = normCls($('clsView').value);
+  if (!code) { toast('반 코드를 먼저 입력해 주세요'); $('clsView').focus(); return; }
+  save('sumworm_cls', code);
+  const url = location.origin + location.pathname + '?c=' + encodeURIComponent(code);
+  const text = `🏫 우리 반(${code}) 덧셈 지렁이 대결!\n링크로 들어오면 반 코드가 자동으로 들어가요. 한 판 하고 순위 등록 ㄱㄱ`;
+  try { if (navigator.share) { await navigator.share({ title: '덧셈 지렁이 우리 반 대결', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('초대 링크를 복사했어요'); }
+  catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
+});
+{ const c = normCls(Q.get('c') || ''); if (c) { save('sumworm_cls', c); setTimeout(() => toast(`🏫 반 코드 '${c}'로 들어왔어요 · 순위 등록하면 우리 반 순위에!`, 3500), 400); } }
 $('clsView').addEventListener('keydown', e => { if (e.key === 'Enter') loadRank(); });
 $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('clsIn').focus(); });
 $('clsIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('regSend').click(); });
