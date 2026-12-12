@@ -113,13 +113,15 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .auto button{font-size:13px;padding:4px}
 .gapup{font-size:14px;color:#ffd84d;font-weight:700;margin:-4px 0 0}
 .clsrk{font-size:14px;color:#9fe3ff;font-weight:700;margin:-4px 0 0;word-break:keep-all}
+button.clsrk{background:#16303a;border:1px solid #2f5d6e;border-radius:12px;padding:8px 12px;max-width:100%;width:auto;align-self:center;cursor:pointer}
+button.clsrk i{font-style:normal;color:#cfefff;font-weight:600;margin-left:4px}
 .clsrow input{flex:1;min-width:0}
 .clsrow button{width:auto;padding:10px 14px;font-size:15px}
 footer{flex:none;margin:10px 0 14px;text-align:center;font-size:12px;color:#5d7a63}
 footer a{color:#5d7a63}
 body[data-s="play"] footer{display:none}
 @media (orientation:landscape) and (max-height:820px){#result{gap:8px;padding-top:12px}.res-score{font-size:60px}}
-@media (orientation:portrait) and (max-height:620px){#result{gap:7px;padding-top:10px;padding-bottom:10px}.res-title{font-size:21px}.res-score{font-size:54px}.vs{font-size:13px;padding:4px 10px}.stats div{padding:5px 4px}.stats b{font-size:18px}.miss{font-size:13px;line-height:1.35}#result button{padding:12px 16px}#result button.ghost{padding:10px 8px}}
+@media (orientation:portrait) and (max-height:620px){#result{gap:7px;padding-top:10px;padding-bottom:10px}.res-title{font-size:21px}.res-score{font-size:54px}.vs{font-size:13px;padding:4px 10px}.stats div{padding:5px 4px}.stats b{font-size:18px}.miss{font-size:13px;line-height:1.35}#result button{padding:12px 16px}#result button.ghost{padding:10px 8px}#result button.clsrk{padding:6px 10px}}
 .nw{white-space:nowrap}
 </style>
 </head>
@@ -167,7 +169,7 @@ body[data-s="play"] footer{display:none}
       <button class="ghost" id="rankOpen2">📋 순위 보기</button>
     </div>
     <div class="gapup" id="gapUp" style="display:none"></div>
-    <div class="clsrk" id="clsRk" style="display:none"></div>
+    <button class="clsrk" id="clsRk" style="display:none"></button>
     <div class="auto" id="autoLine" style="display:none">⚡ 자동 등록 켜짐 · <button class="linkbtn" id="autoOff">끄기</button></div>
     <div class="row">
       <button class="ghost" id="saveBtn">📸 결과 저장</button>
@@ -848,7 +850,7 @@ async function sendScore(r, name, cls){
 function clsText(r){ return r.clsRank ? `🏫 우리 반 ${r.clsRank}위${r.clsN ? ` (${r.clsN}명 중)` : ''}` : ''; }
 function rankText(r){ return r.rank ? `${r.rank <= 3 ? ['🥇','🥈','🥉'][r.rank - 1] : '🏆'} 전체 ${r.rank}위` : ''; }
 function showRank(r, base){ if (lastResult !== r) return; const t = rankText(r); $('regBtn').textContent = t || base;
-  const gu = $('gapUp'); gu.style.display = r.upGap ? '' : 'none'; gu.textContent = r.upGap ? `🏃 ${r.rank - 1}위까지 딱 ${r.upGap}점! 한 판 더?` : ''; const ck = $('clsRk'), ct = clsText(r); ck.style.display = ct ? '' : 'none'; ck.textContent = ct ? (r.clsRank === 1 ? `${ct} · 반 1등! 👑` : ct) : ''; if (r.rank === 1) { toast(`${r.mode === 'surv' ? '⏳ 서바이벌' : '⏱️ 2분'} 전체 1위! 🎉`); try { [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'triangle', .11, .05 + .07 * i)); } catch(e){} } }
+  const gu = $('gapUp'); gu.style.display = r.upGap ? '' : 'none'; gu.textContent = r.upGap ? `🏃 ${r.rank - 1}위까지 딱 ${r.upGap}점! 한 판 더?` : ''; const ck = $('clsRk'), ct = clsText(r); ck.style.display = ct ? '' : 'none'; ck.textContent = ct ? (r.clsRank === 1 ? `${ct} · 반 1등! 👑` : ct) : ''; if (ct) { const iv = document.createElement('i'); iv.textContent = '· 반 순위 보기 ›'; ck.appendChild(iv); } if (r.rank === 1) { toast(`${r.mode === 'surv' ? '⏳ 서바이벌' : '⏱️ 2분'} 전체 1위! 🎉`); try { [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'triangle', .11, .05 + .07 * i)); } catch(e){} } }
 const autoOn = () => load('sumworm_auto') === '1' && !!clean(load('sumworm_name'));
 function syncAuto(){ $('autoLine').style.display = autoOn() && lastResult && lastResult.score > 0 ? '' : 'none'; }
 async function autoSend(){
@@ -949,6 +951,8 @@ async function loadRank(){
 function openRank(tab, gm){ rankTab = tab; rankGm = gm === 'surv' ? 'surv' : 'normal'; $('clsView').value = load('sumworm_cls') || load('ttak10_cls') || ''; openModal('rankModal'); loadRank(); }
 $('rankOpen1').addEventListener('click', () => openRank('all'));
 $('rankOpen2').addEventListener('click', () => openRank('all', lastResult && lastResult.mode));
+// 🏫 결과 화면 '우리 반 n위' 줄을 누르면 바로 우리 반 순위로(전체 순위 열고 탭 다시 누를 필요 없게)
+$('clsRk').addEventListener('click', () => openRank('cls', lastResult && lastResult.mode));
 $('gmN').addEventListener('click', () => { rankGm = 'normal'; loadRank(); });
 $('gmS').addEventListener('click', () => { rankGm = 'surv'; loadRank(); });
 $('tabAll').addEventListener('click', () => { rankTab = 'all'; loadRank(); });
