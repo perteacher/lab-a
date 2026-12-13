@@ -69,6 +69,8 @@ button.daily{border:2px solid #ffd84d55;padding:9px 10px}button.surv{border-colo
 .stats{display:flex;gap:8px;width:100%;max-width:340px}
 .stats div{flex:1;background:var(--panel);border-radius:12px;padding:8px 4px;font-size:12px;color:var(--dim)}
 .stats b{display:block;font-size:22px;color:var(--fg)}
+.stats div.newrec{background:#4a2742;color:#ff9ad5;font-weight:800}.stats div.newrec b{color:#ff9ad5}
+.stats span{white-space:nowrap}
 .miss{margin:0;font-size:15px;color:var(--fg);line-height:1.5;max-width:340px}
 .miss b{color:var(--accent)}
 #mini{border-radius:14px;background:var(--soil)}
@@ -159,7 +161,7 @@ body[data-s="play"] footer{display:none}
     <div class="best" id="rBest"></div>
     <div class="stats">
       <div><span id="sL1">먹은 지렁이</span><b id="sCnt">0</b></div>
-      <div>최장 지렁이<b id="sLong">0</b></div>
+      <div id="sLongBox"><span id="sL2">최장 지렁이</span><b id="sLong">0</b></div>
       <div><span id="sL3">최대 콤보</span><b id="sCombo">0</b></div>
     </div>
     <canvas id="mini"></canvas>
@@ -247,7 +249,7 @@ function streakGet(){ try { const o = JSON.parse(load('sumworm_streak') || 'null
 function streakNow(){ const o = streakGet(), k = kstDay(); return !o ? { n: 0, alive: false } : o.l === k ? { n: o.n, done: true } : o.l === prevDay(k) ? { n: o.n, alive: true } : { n: 0 }; }
 function streakHit(k){ const o = streakGet(); if (o && o.l === k) return o.n; const n = o && o.l === prevDay(k) ? o.n + 1 : 1; save('sumworm_streak', JSON.stringify({ l: k, n })); return n; }
 const dayLabel = k => `${+k.slice(4, 6)}월 ${+k.slice(6)}일`;
-let botPace = [], rivalBeaten = false, bestAtStart = 0, bestBeaten = false;
+let botPace = [], rivalBeaten = false, bestAtStart = 0, bestBeaten = false, lenRec = 0;
 function show(id){ screens.forEach(s => $(s).classList.toggle('on', s === id)); document.body.dataset.s = id; $('app').scrollTop = 0; }
 function load(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function save(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
@@ -428,7 +430,7 @@ function start(m){
   else { rng = Math.random; rival = mode === 'surv' ? (linkSurv ? vsParam : 0) : linkDay || linkSurv ? 0 : vsParam; }
   cells = 0; uid = 0;
   fillGrid(); if (mode === 'surv') { for (let k = 0; k < 2; k++) grid[2 + k * 3][1 + ((Math.random() * 5) | 0)].gold = 1; goldOn = true; } target = pickTarget(0); score = 0; left = TIME; path = []; pathSum = 0; eaten = 0; longest = 0; combo = 0; maxCombo = 0; lastEat = -99; elapsed = 0; lastTick = 99;
-  parts = []; floats = []; lens = []; lastResult = null; hint = null; lastAct = 0; rivalBeaten = false; bestAtStart = +(load(bestKey()) || 0); bestBeaten = false;
+  parts = []; floats = []; lens = []; lastResult = null; hint = null; lastAct = 0; rivalBeaten = false; bestAtStart = +(load(bestKey()) || 0); bestBeaten = false; lenRec = +(load('sumworm_maxlen') || 0);
   show('play'); layout(); state = 'play';
   $('tgtNum').textContent = target; $('tgtNum').classList.remove('sum'); $('tgtLbl').textContent = '목표'; $('score').textContent = '0'; $('cb').classList.remove('on'); $('tGain').classList.remove('on'); $('bar').classList.remove('hurry', 'gain'); $('time').classList.remove('gain');
   $('tLbl').classList.remove('danger'); $('time').classList.remove('danger'); $('tLbl').textContent = mode === 'daily' ? '남은 지렁이' : '남은 시간'; $('time').textContent = mode === 'daily' ? `🐛${wormsLeft}` : mode === 'surv' ? '0:30' : '2:00'; $('barI').style.transform = 'scaleX(1)';
@@ -523,6 +525,8 @@ function eat(){
   if (combo >= 2) floats.push({ x: (hc + .5) * cs, y: hr * cs + cs * .55, t: `콤보 ${combo}`, col: '#7ee07e', life: 1 });
   if (n >= 4) flashText(PRAISE[Math.min(n, 9)], n >= 7 ? '#ff9ad5' : '#ffd84d', false, true);
   if (gold && !saved) { flashText('⭐ 황금 2배! +2초', '#fff36b', true); [784, 1047, 1319].forEach((f, i) => tone(f, .1, 'sine', .09, .04 + .05 * i)); }
+  // 🐛 '내 최장 지렁이' 신기록(세 모드 공통, 기기 안): 점수와 별개로 '더 긴 한 마리'를 노리는 목표. 4칸 이상 기록이 있을 때만 알림(첫 판 남발 방지)
+  if (n > lenRec) { if (lenRec >= 4 && !gold && !saved) { flashText(`🐛 최장 지렁이 신기록 ${n}칸!`, '#ff9ad5', true); [659, 880, 1175].forEach((f, i) => tone(f, .1, 'triangle', .09, .05 + .05 * i)); } lenRec = n; }
   if (saved) { flashText('😅 기사회생!', '#9fe8ff', true); [392, 523, 784].forEach((f, i) => tone(f, .12, 'triangle', .1, .05 + .06 * i)); } // 서바이벌: 5초 안 남았을 때 먹어 살아나는 순간
   path.forEach(([r, c]) => {
     for (let i = 0; i < 7; i++) parts.push({ x: (c + .5) * cs, y: (r + .5) * cs, vx: (Math.random() - .5) * cs * .25, vy: (Math.random() - .8) * cs * .25, life: 1, col: TILE[grid[r][c].v - 1] });
@@ -630,7 +634,8 @@ function finish(){
   // ⏳ 서바이벌 '최장 버틴 시간'은 점수와 따로 기억(점수는 못 넘어도 "더 오래 버텼다"가 남게)
   const svT = mode === 'surv' ? Math.round(Math.min(elapsed, svBudget)) : 0, svPT = mode === 'surv' ? +(load('sumworm_svtime') || 0) : 0;
   if (svT > svPT) save('sumworm_svtime', String(svT));
-  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: svT, svPT, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, prevLast, eaten, longest, lens: lens.slice(), maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
+  const lenPrev = +(load('sumworm_maxlen') || 0); if (longest > lenPrev) save('sumworm_maxlen', String(longest));
+  lastResult = { mode, day: dayKey, bot: mode === 'daily' ? botFor(dayKey) : 0, streak: mode === 'daily' ? streakHit(dayKey) : 0, tries, svSaves, svGold, ghostGold: mode === 'surv' && !!ghost && ghost.some(([gr, gc]) => grid[gr][gc].gold), svTime: svT, svPT, lenPrev, avg: eaten ? (cells / eaten).toFixed(1) : '0', score, prevLast, eaten, longest, lens: lens.slice(), maxCombo, target, ghost, best: Math.max(prev, score), isBest, sent: false };
   flashText(buzzer ? '⏰ 버저비터!' : mode === 'daily' ? '🐛 10마리 끝!' : mode === 'surv' ? `⏳ ${fmtT(Math.round(Math.min(elapsed, svBudget)))} 버팀!` : '끝!', buzzer ? '#ff9ad5' : '#ffd84d');
   setTimeout(showResult, 1300);
 }
@@ -655,7 +660,7 @@ function showResult(){
   rv.style.display = rival ? '' : 'none'; rv.classList.toggle('win', dv > 0);
   rv.textContent = !rival ? '' : dv > 0 ? `🥊 친구(${rival}점)를 ${dv}점 차로 이겼어요!` : dv === 0 ? `🥊 친구(${rival}점)와 동점!` : `🥊 친구(${rival}점)까지 ${-dv}점 모자라요`;
   $('sL1').textContent = D ? '평균 길이' : '먹은 지렁이'; $('sL3').textContent = D ? '오늘 도전' : S ? '버틴 시간' : '최대 콤보';
-  $('sCnt').textContent = D ? r.avg + '칸' : r.eaten; $('sLong').textContent = r.longest ? r.longest + '칸' : '-'; $('sCombo').textContent = D ? r.tries + '번째' : S ? fmtT(r.svTime) : r.maxCombo;
+  $('sCnt').textContent = D ? r.avg + '칸' : r.eaten; $('sLong').textContent = r.longest ? r.longest + '칸' : '-'; { const nr = r.lenPrev && r.longest > r.lenPrev; $('sL2').textContent = nr ? '🐛 최장 신기록!' : r.lenPrev ? `최장 · 기록 ${Math.max(r.lenPrev, r.longest)}칸` : '최장 지렁이'; $('sLongBox').classList.toggle('newrec', !!nr); } $('sCombo').textContent = D ? r.tries + '번째' : S ? fmtT(r.svTime) : r.maxCombo;
   const m = Math.round(Math.min(300, window.innerWidth - 60, window.innerHeight * (window.innerWidth > window.innerHeight ? .25 : .34) - (rival ? 44 : 0))), mini = $('mini'), d = Math.min(window.devicePixelRatio || 1, 2.5);
   const drawMini = m => { mini.style.width = mini.style.height = m + 'px'; mini.width = mini.height = Math.round(m * d);
     const g = mini.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); drawBoard(g, 0, 0, m, { ghost: r.ghost, still: true }); };
@@ -679,7 +684,7 @@ $('againBtn').addEventListener('click', () => start(mode));
 $('homeBtn').addEventListener('click', () => { state = 'intro'; bestLine(); show('intro'); });
 function bestLine(){ const b = +(load('sumworm_best') || 0), k = kstDay(), db = +(load(`sumworm_db_${k}`) || 0);
   const sv = +(load('sumworm_svbest') || 0);
-  $('bestLine').textContent = [b ? `2분 최고 ${b}점` : '', db ? `오늘의 판 최고 ${db}점` : '', sv ? `서바이벌 최고 ${sv}점` + (+(load('sumworm_svtime') || 0) ? `(${fmtT(+load('sumworm_svtime'))})` : '') : ''].filter(Boolean).join(' · ');
+  $('bestLine').textContent = [b ? `2분 최고 ${b}점` : '', db ? `오늘의 판 최고 ${db}점` : '', sv ? `서바이벌 최고 ${sv}점` + (+(load('sumworm_svtime') || 0) ? `(${fmtT(+load('sumworm_svtime'))})` : '') : '', +(load('sumworm_maxlen') || 0) >= 2 ? `🐛 최장 ${load('sumworm_maxlen')}칸` : ''].filter(Boolean).join(' · ');
   const st = streakNow(), sb = $('dailyBtn').querySelector('small');
   sb.textContent = st.alive ? `🔥 오늘 하면 ${st.n + 1}일 연속! · 지렁이 10마리` : st.done && st.n >= 2 ? `🔥 ${st.n}일 연속 중 · 새 판까지 ` : db ? '✔ 오늘 완료 · 새 판까지 ' : '모두 같은 판 · 지렁이 10마리 · 시간 제한 없음';
   if (st.done || db) { const c = document.createElement('b'); c.className = 'cd'; c.dataset.d = kstDay(); c.textContent = untilNext(); sb.appendChild(c); }
@@ -733,7 +738,7 @@ function drawCard(){
   else g.fillText(hdr, W / 2, 100);
   g.fillStyle = '#ffd84d'; g.font = `900 190px ${F}`; g.fillText(r.score, W / 2, 290);
   g.fillStyle = '#f4fbef'; g.font = `800 64px ${F}`; g.fillText(D ? `지렁이 10마리 · 평균 ${r.avg}칸` : S ? `⏳ ${fmtT(r.svTime)} 버팀!${r.svPT && r.svTime > r.svPT ? ' 최장 경신!' : ''}` : `${T[1]} ${T[2]}`, W / 2, 380);
-  g.fillStyle = '#9fb8a4'; g.font = `600 38px ${F}`; g.fillText(D ? `최장 ${r.longest}칸 · ${r.streak >= 2 ? `🔥 ${r.streak}일 연속` : `오늘 ${r.tries}번째 도전`} · 같은 판, 너는 몇 점?` : `먹은 지렁이 ${r.eaten} · 최장 ${r.longest}칸 · 최대 콤보 ${r.maxCombo}`, W / 2, 450);
+  g.fillStyle = '#9fb8a4'; g.font = `600 38px ${F}`; g.fillText(D ? `최장 ${r.longest}칸${r.lenPrev && r.longest > r.lenPrev ? '🆕' : ''} · ${r.streak >= 2 ? `🔥 ${r.streak}일 연속` : `오늘 ${r.tries}번째 도전`} · 같은 판, 너는 몇 점?` : `먹은 지렁이 ${r.eaten} · 최장 ${r.longest}칸${r.lenPrev && r.longest > r.lenPrev ? '🆕' : ''} · 최대 콤보 ${r.maxCombo}`, W / 2, 450);
   // 도전장 링크로 들어온 판이면 친구와의 승부도 이미지에(캡처해서 되돌려 보내기 좋게) — 판을 조금 줄여 자리 마련
   // 오늘의 판이면 🤖 로봇과의 승부도 이미지에(친구 도전장 판이면 친구 승부가 우선)
   const bv = r.score - r.bot, botLine = D && r.bot && !rival, saveLine = S && (r.svSaves > 0 || r.svGold > 0) && !rival;
