@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 이름 카드 뽑기</title>
+<meta name="description" content="이름을 넣으면 나만의 등급 카드(직업·필살기·전투력)가 뽑혀요. 같은 이름은 언제나 같은 카드!">
+<meta name="theme-color" content="#14112a">
+<style>
+:root{--bg:#14112a;--panel:#211c44;--line:#3a3370;--fg:#f6f3ff;--dim:#a49fc9;--accent:#ffd84d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#2a2160 0%,var(--bg) 60%);background-color:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:hidden}
+main{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:6px 0 4px;letter-spacing:-.5px;text-align:center}
+.sub{color:var(--dim);font-size:15px;margin:0 0 14px;text-align:center;line-height:1.5;word-break:keep-all}
+.screen{display:none;width:100%;flex-direction:column;align-items:center}
+.screen.on{display:flex}
+.friend{background:#2d2660;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:15px;margin-bottom:10px;text-align:center;word-break:keep-all}
+form{display:flex;gap:8px;width:100%;max-width:400px;margin:4px 0 14px}
+input{flex:1;min-width:0;font-size:20px;padding:14px 14px;border-radius:14px;border:2px solid var(--line);background:#0e0c20;color:var(--fg);outline:none;font-family:inherit}
+input:focus{border-color:var(--accent)}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:14px;font-weight:800;font-size:18px;padding:14px 18px;color:#221a00;background:var(--accent);touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45}
+button.ghost{background:#2d2660;color:var(--fg);border:1px solid var(--line)}
+.err{color:#ff8f8f;font-size:14px;min-height:18px;margin:-6px 0 6px;text-align:center}
+/* 카드 무대 */
+.stage{perspective:1400px;width:var(--cw);height:calc(var(--cw)*1.5);margin:6px 0 12px;position:relative}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+.flip.open{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:calc(var(--cw)*.06)}
+.back{background:repeating-linear-gradient(45deg,#2b2370 0 12px,#251e60 12px 24px);border:6px solid #e8e2ff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;box-shadow:0 0 30px 6px var(--glow,#ffffff55);transition:box-shadow .3s}
+.back .q{font-size:calc(var(--cw)*.32);font-weight:900;color:#e8e2ff;text-shadow:0 4px 0 #0006}
+.back .hint{font-size:16px;font-weight:700;color:#e8e2ff;opacity:.9}
+.front{transform:rotateY(180deg);overflow:hidden}
+.front canvas{width:100%;height:100%;display:block;border-radius:inherit}
+.stage.shake .flip{animation:sh .09s linear infinite}
+@keyframes sh{0%{translate:-3px 0}50%{translate:3px 1px}100%{translate:-2px -1px}}
+.stage.idle .back{animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -8px}}
+.rare{font-size:17px;font-weight:800;margin:0 0 6px;text-align:center;min-height:24px;word-break:keep-all}
+.vs{background:#2d2660;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px;margin:0 0 10px;text-align:center;width:100%;max-width:400px;line-height:1.45;word-break:keep-all}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:400px}
+.btns .wide{grid-column:1/-1}
+.btns button{white-space:nowrap;font-size:17px;padding:13px 10px}
+.peek{position:relative;width:240px;height:200px;margin:8px 0 6px}
+.pc{position:absolute;top:10px;width:120px;height:178px;border-radius:12px;background:repeating-linear-gradient(45deg,#2b2370 0 10px,#251e60 10px 20px);border:4px solid #e8e2ff;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#e8e2ff;animation:bob 2.2s ease-in-out infinite}
+.pc1{left:10px;rotate:-12deg;box-shadow:0 0 18px 2px #5fb4ffaa;animation-delay:-.4s}
+.pc3{right:10px;rotate:12deg;box-shadow:0 0 18px 2px #c07bffcc;animation-delay:-1.1s}
+.pc2{left:60px;z-index:1;top:0;box-shadow:0 0 26px 6px #ffcf3aee}
+.odds{font-size:13px;color:var(--dim);text-align:center;word-break:keep-all;line-height:1.6;margin:4px 0 0}
+.rb{background:linear-gradient(90deg,#ff5e7e,#ffe94d,#5fe08a,#4dc3ff,#9d7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.foot{word-break:keep-all;color:#6f6a99;font-size:12px;margin-top:auto;padding-top:16px;text-align:center;line-height:1.6}
+.foot a{color:#8f89c0}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;background:transparent;font-size:22px;padding:6px;color:var(--fg)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5}
+.sheet{position:fixed;inset:0;background:rgba(10,8,24,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px 16px;z-index:8}
+.sheet.on{display:flex}
+.sheet img{max-width:100%;max-height:72vh;border-radius:12px;-webkit-touch-callout:default;user-select:auto}
+.sheet p{margin:0}
+.toast{position:fixed;left:50%;bottom:28px;translate:-50% 20px;background:#000c;color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:.25s;z-index:9;pointer-events:none}
+.toast.on{opacity:1;translate:-50% 0}
+</style>
+</head>
+<body>
+<button id="mute" aria-label="소리 켜기/끄기">🔊</button>
+<canvas id="fx"></canvas>
+<main>
+  <h1>🃏 내 이름 카드 뽑기</h1>
+
+  <section class="screen on" id="sStart">
+    <p class="sub">이름을 넣으면 <b>나만의 등급 카드</b>가 나와요.<br>같은 이름은 언제나 같은 카드! 친구 이름도 넣어 봐요.</p>
+    <div class="friend" id="friendBox" hidden></div>
+    <form id="form" autocomplete="off">
+      <input id="name" maxlength="10" placeholder="이름이나 별명" enterkeyhint="go" aria-label="이름">
+      <button id="go" type="submit">뽑기</button>
+    </form>
+    <p class="err" id="err"></p>
+    <div class="peek" id="peek"><div class="pc pc1">?</div><div class="pc pc2">?</div><div class="pc pc3">?</div></div>
+    <p class="odds">나올 확률 · <span style="color:#cfd3e6">N 34%</span> · <span style="color:#5fb4ff">R 30%</span> · <span style="color:#c07bff">SR 21%</span> · <span style="color:#ffcf3a">SSR 11%</span> · <b class="rb">UR 4%</b></p>
+  </section>
+
+  <section class="screen" id="sCard">
+    <div class="stage idle" id="stage">
+      <div class="flip" id="flip">
+        <div class="face back" id="back"><div class="q">?</div><div class="hint" id="hint">두근두근…</div></div>
+        <div class="face front"><canvas id="card" width="720" height="1080"></canvas></div>
+      </div>
+    </div>
+    <p class="rare" id="rare"></p>
+    <div class="vs" id="vs" hidden></div>
+    <div class="btns" id="btns" hidden>
+      <button id="save">📸 카드 저장</button>
+      <button id="share">⚔️ 대결 신청</button>
+      <button class="ghost wide" id="again">🔁 다른 이름 뽑기</button>
+    </div>
+  </section>
+
+  <p class="foot">이름으로 만든 장난 카드예요. 재미로만! 이름은 이 기기 안에서만 쓰여요.<br><a href="../">← lab-a 다른 앱</a></p>
+</main>
+<div class="sheet" id="sheet"><img id="sheetImg" alt="내 이름 카드 이미지"><p>👆 이미지를 길게 눌러 저장하세요</p><button class="ghost" id="sheetClose">닫기</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ---------- 결정적 난수: 같은 이름 → 같은 카드 ----------
+// ⚠️ 아래 목록의 순서·개수를 바꾸면 모든 사람의 카드가 바뀜. 고칠 땐 VER를 올리지 말고 '문구 다듬기'만, 항목 추가는 하지 말 것.
+const VER = 'v1';
+function hash(s){ let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const norm = s => s.normalize('NFC').trim().replace(/\s+/g, ' ');
+
+const RAR = [ // 이름, 확률, 색, 능력치 범위, 표시
+  { k: 'N',   p: .34, col: '#cfd3e6', lo: 18, hi: 62, label: '노멀',   top: '' },
+  { k: 'R',   p: .30, col: '#5fb4ff', lo: 28, hi: 72, label: '레어',   top: '상위 66%' },
+  { k: 'SR',  p: .21, col: '#c07bff', lo: 40, hi: 82, label: '슈퍼 레어', top: '상위 36%' },
+  { k: 'SSR', p: .11, col: '#ffcf3a', lo: 55, hi: 93, label: '스페셜 슈퍼 레어', top: '상위 15%' },
+  { k: 'UR',  p: .04, col: 'rainbow', lo: 70, hi: 99, label: '전설', top: '상위 4%' },
+];
+const EL = [ // 속성: 이름, 이모지, 배경색 2개
+  ['불', '🔥', '#ff6b3d', '#7a1d12'], ['물', '💧', '#3db5ff', '#123a7a'], ['번개', '⚡', '#ffd23d', '#6b4a0a'],
+  ['풀', '🌱', '#5fd36b', '#14532a'], ['얼음', '❄️', '#9fe8ff', '#1f5a73'], ['빛', '☀️', '#fff1a8', '#8a6a12'],
+  ['밤', '🌙', '#8f7bff', '#1d1650'], ['국물', '🍜', '#ffb35c', '#6e3410'], ['초코', '🍫', '#c98a5a', '#3d2212'],
+];
+const JOB = [ // 직업 이모지, 이름
+  ['🍱', '급식 탐험가'], ['🧽', '지우개 연금술사'], ['🔔', '쉬는시간 마법사'], ['🥋', '체육복 기사'], ['🥐', '매점 도적'],
+  ['✏️', '필통 수호자'], ['🏹', '칠판 궁수'], ['🥷', '졸음 닌자'], ['👟', '실내화 질주자'], ['🖍️', '형광펜 화가'],
+  ['🔮', '종소리 예언자'], ['🗄️', '사물함 마법사'], ['🛡️', '수행평가 용사'], ['🎧', '교실 DJ'], ['🎻', '단톡방 음유시인'],
+  ['🧹', '청소당번 성기사'], ['♟️', '급식줄 전략가'], ['🧪', '과학실 연금술사'], ['📚', '도서관 현자'], ['🌪️', '운동장 바람술사'],
+  ['🥛', '우유 당번 드루이드'], ['☁️', '창가자리 몽상가'], ['✈️', '종이비행기 조종사'], ['🍜', '컵라면 셰프'], ['🐉', '복도 용기사'],
+  ['🎤', '노래방 소환사'], ['📸', '단체사진 저격수'], ['🧠', '벼락치기 대마법사'],
+];
+const PRE = ['초고속', '무한', '전설의', '몰래', '3단', '궁극의', '회오리', '은하', '번개', '조용한', '눈부신', '쌍둥이', '거꾸로', '분노의', '졸린'];
+const SKL = ['급식 먼저 먹기', '지우개 던지기', '숙제 순간이동', '쉬는시간 연장술', '졸음 방어막', '필기 복사술', '매점 빵 스캔',
+  '종소리 예지', '칠판 지우개 폭발', '눈치 레이더', '수행평가 벼락치기', '단톡방 이모티콘 폭격', '실내화 슬라이딩', '우유 원샷',
+  '체육 시간 전력질주', '사물함 수납술', '연필 회전 베기', '급식 반찬 교환술', '자리 바꾸기 운빨', '방학 카운트다운'];
+const PAS = ['급식에 고기 나오면 공격력 2배', '종 치기 3초 전부터 속도 +300%', '금요일엔 모든 능력치 +20', '체육 시간엔 체력 무한',
+  '간식 먹으면 HP 완전 회복', '창가 자리에 앉으면 두뇌 +50', '친구가 웃으면 인싸력 +10', '비 오는 날 잠 능력치 2배',
+  '시험 끝나면 전 능력치 각성', '노래 나오면 리듬 타며 회피', '이름 불리면 0.1초 만에 대답', '급식 메뉴를 하루 전에 앎',
+  '줄 서면 자동으로 맨 앞', '음악실 가면 성량 +99', '방과 후엔 속도 2배'];
+const WEAK = ['월요일 1교시', '수행평가 공지', '갑작스런 쪽지시험', '급식에 나온 가지', '단체사진 찰칵', '알람 5개 연속',
+  '체육 시간 오래달리기', '“조용히 하자~”', '발표 순서 뽑기', '방학 끝나기 하루 전', '숙제 검사', '추운 아침 등굣길', '앞자리 배정', '긴 조회 시간'];
+// 받침 따라 조사 고르기(한글이 아니면 '이(가)' 꼴 유지)
+function J(n, a, b){ const c = n.charCodeAt(n.length - 1); if (c < 0xAC00 || c > 0xD7A3) return n + a + '(' + b + ')'; return n + ((c - 0xAC00) % 28 ? a : b); }
+const LORE = [
+  n => `전설에 따르면 ${J(n,'은','는')} 급식실 문이 열리기 3초 전에 이미 맨 앞에 서 있었다.`,
+  n => `${J(n,'이','가')} 지나간 자리엔 지우개 가루 대신 별가루가 남는다고 한다.`,
+  n => `쉬는시간 10분을 30분처럼 쓰는 비밀을 아는 유일한 자, ${n}.`,
+  n => `${n}의 필통 속엔 아직 아무도 본 적 없는 펜이 하나 들어 있다.`,
+  n => `종이 울리면 ${n}의 눈이 빛난다. 오늘도 매점까지 최단 경로 계산 완료.`,
+  n => `조용히 앉아 있지만, 사실 ${J(n,'은','는')} 반 전체 분위기를 움직이는 숨은 실력자다.`,
+  n => `${J(n,'이','가')} 웃으면 옆자리까지 기분이 좋아지는 오라가 퍼진다.`,
+  n => `어떤 시험지도 ${n} 앞에선 잠시 망설인다는 소문이 있다.`,
+  n => `${n}의 종이비행기는 한 번 날면 복도 끝까지 간다. 아직 기록이 깨진 적 없다.`,
+  n => `${J(n,'은','는')} 졸고 있는 것처럼 보이지만, 사실 꿈속에서 수업을 복습 중이다.`,
+  n => `한 번 정한 목표는 끝까지! ${n}의 끈기는 급식 줄보다 길다.`,
+  n => `${J(n,'이','가')} 고른 노래가 나오면 교실 온도가 2도 올라간다.`,
+];
+const STATS = [['💪', '힘'], ['⚡', '스피드'], ['🧠', '두뇌'], ['😎', '인싸력'], ['🍚', '급식 흡수'], ['😴', '잠']];
+
+function makeCard(name){
+  const r = rng(hash(VER + '|' + name.toLowerCase()));
+  const pick = a => a[Math.floor(r() * a.length)];
+  let x = r(), ri = 0; for (; ri < RAR.length - 1; ri++) { if (x < RAR[ri].p) break; x -= RAR[ri].p; }
+  const R = RAR[ri];
+  const stats = STATS.map(() => Math.round(R.lo + r() * (R.hi - R.lo)));
+  if (r() < .35) stats[5] = 99; // 잠 99는 누구에게나 올 수 있는 웃음 포인트
+  const sum = stats.reduce((a, b) => a + b, 0);
+  const power = Math.round(sum * 14 + r() * 400 + ri * 350);
+  const el = pick(EL), job = pick(JOB);
+  const skill = pick(PRE) + ' ' + pick(SKL), dmg = Math.round((ri + 1) * 900 + r() * 2000);
+  return { name, R, ri, el, job, stats, power, skill, dmg, pas: pick(PAS), weak: pick(WEAK), lore: pick(LORE)(name), art: Math.floor(r() * 1e9) };
+}
+
+// ---------- 카드 그리기 (화면·저장 이미지 같은 그림) ----------
+const F = 'system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function rarityFill(g, R, x0, y0, x1, y1){
+  if (R.col !== 'rainbow') return R.col;
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  ['#ff5e7e', '#ffb13d', '#ffe94d', '#5fe08a', '#4dc3ff', '#9d7bff', '#ff5ed1'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c));
+  return gr;
+}
+function fitText(g, t, max, size, weight){ let s = size; do { g.font = `${weight} ${s}px ${F}`; s -= 2; } while (g.measureText(t).width > max && s > 12); }
+function wrap(g, t, x, y, max, lh, maxLines){
+  const words = t.split(' '); let line = '', n = 0;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + ' ' + words[i] : words[i];
+    if (g.measureText(test).width > max && line) { g.fillText(line, x, y + n * lh); n++; line = words[i]; if (n >= maxLines - 1) { line = words.slice(i).join(' '); break; } }
+    else line = test;
+  }
+  g.fillText(line, x, y + n * lh);
+}
+function drawCard(c, cd, forSave){
+  const g = c.getContext('2d'), W = 720, H = 1080, R = cd.R;
+  g.clearRect(0, 0, W, H);
+  // 테두리
+  g.fillStyle = rarityFill(g, R, 0, 0, W, H); rr(g, 0, 0, W, H, 44); g.fill();
+  // 안쪽 배경(속성색)
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, cd.el[3]); bg.addColorStop(1, '#0d0b1e');
+  g.fillStyle = bg; rr(g, 18, 18, W - 36, H - 36, 32); g.fill();
+  // 윗줄: 등급 / 속성
+  g.textBaseline = 'middle';
+  g.fillStyle = rarityFill(g, R, 40, 40, 200, 100); rr(g, 40, 40, R.k.length * 34 + 40, 64, 18); g.fill();
+  g.fillStyle = '#1a1300'; g.font = `900 40px ${F}`; g.textAlign = 'left'; g.fillText(R.k, 60, 73);
+  g.fillStyle = '#fff'; g.font = `800 30px ${F}`; g.textAlign = 'right'; g.fillText(`${cd.el[1]} ${cd.el[0]} 속성`, W - 44, 73);
+  // 그림 칸
+  const ax = 40, ay = 124, aw = W - 80, ah = 360;
+  g.save(); rr(g, ax, ay, aw, ah, 24); g.clip();
+  const rg = g.createRadialGradient(W / 2, ay + ah / 2, 20, W / 2, ay + ah / 2, 360);
+  rg.addColorStop(0, cd.el[2]); rg.addColorStop(1, cd.el[3]); g.fillStyle = rg; g.fillRect(ax, ay, aw, ah);
+  const ar = rng(cd.art); g.globalAlpha = .18; g.fillStyle = '#fff';
+  for (let i = 0; i < 26; i++) { const x = ax + ar() * aw, y = ay + ar() * ah, s = 6 + ar() * 26; g.beginPath(); if (ar() < .5) g.arc(x, y, s, 0, 7); else { g.moveTo(x, y - s); g.lineTo(x + s * .3, y - s * .3); g.lineTo(x + s, y); g.lineTo(x + s * .3, y + s * .3); g.lineTo(x, y + s); g.lineTo(x - s * .3, y + s * .3); g.lineTo(x - s, y); g.lineTo(x - s * .3, y - s * .3); } g.fill(); }
+  g.globalAlpha = .25; g.strokeStyle = '#fff'; g.lineWidth = 6;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + ar(); g.beginPath(); g.moveTo(W / 2, ay + ah / 2); g.lineTo(W / 2 + Math.cos(a) * 500, ay + ah / 2 + Math.sin(a) * 500); g.stroke(); }
+  g.globalAlpha = 1; g.restore();
+  g.textAlign = 'center'; g.font = `200px ${F}`; g.fillText(cd.job[0], W / 2, ay + ah / 2 + 12);
+  // 이름·직업
+  g.fillStyle = '#fff'; fitText(g, cd.name, W - 100, 64, 900); g.fillText(cd.name, W / 2, 540);
+  g.fillStyle = R.col === 'rainbow' ? '#ffe94d' : R.col; g.font = `800 32px ${F}`; g.fillText(`Lv.${cd.ri * 20 + 10 + cd.art % 9} ${cd.job[1]}`, W / 2, 594);
+  // 능력치(2열 3줄)
+  g.font = `700 26px ${F}`;
+  cd.stats.forEach((v, i) => {
+    const col = i % 2, row = Math.floor(i / 2), x = 48 + col * 320, y = 638 + row * 44;
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(`${STATS[i][0]} ${STATS[i][1]}`, x, y + 12);
+    g.fillStyle = '#ffffff22'; rr(g, x + 166, y + 2, 96, 20, 10); g.fill();
+    g.fillStyle = v >= 90 ? '#ffd84d' : '#ffffffcc'; rr(g, x + 166, y + 2, Math.max(20, 96 * v / 99), 20, 10); g.fill();
+    g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(v, x + 302, y + 12);
+  });
+  // 필살기 칸
+  g.fillStyle = '#00000055'; rr(g, 40, 776, W - 80, 156, 20); g.fill();
+  g.textAlign = 'left'; g.fillStyle = '#ffd84d'; g.font = `900 30px ${F}`; g.fillText('필살기', 64, 808);
+  g.fillStyle = '#fff'; fitText(g, cd.skill, 420, 30, 800); g.fillText(cd.skill, 180, 808);
+  g.textAlign = 'right'; g.fillStyle = '#ff9d7a'; g.font = `800 26px ${F}`; g.fillText(`피해 ${cd.dmg.toLocaleString()}`, W - 62, 808);
+  g.textAlign = 'left'; g.font = `600 25px ${F}`;
+  g.fillStyle = '#9fe8b0'; fitText(g, `✨ 특성: ${cd.pas}`, W - 130, 25, 600); g.fillText(`✨ 특성: ${cd.pas}`, 64, 852);
+  g.fillStyle = '#ffb0b0'; fitText(g, `💥 약점: ${cd.weak}`, W - 130, 25, 600); g.fillText(`💥 약점: ${cd.weak}`, 64, 894);
+  // 설명 한 줄(두 줄까지)
+  g.fillStyle = '#d8d3ff'; g.font = `italic 500 23px ${F}`; g.textAlign = 'center'; wrap(g, cd.lore, W / 2, 962, W - 110, 30, 2);
+  // 전투력
+  g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `800 26px ${F}`; g.fillText('전투력', 48, 1030);
+  g.fillStyle = rarityFill(g, R, 140, 1000, 380, 1060); g.font = `900 48px ${F}`; g.fillText(cd.power.toLocaleString(), 140, 1030);
+  g.textAlign = 'right'; g.fillStyle = '#8f89c0'; g.font = `500 21px ${F}`; g.fillText(forSave ? 'perteacher.github.io/lab-a/mycard' : '내 이름 카드 뽑기', W - 48, 1032);
+}
+
+// ---------- 소리 ----------
+let ac = null, muted = false;
+try { muted = localStorage.getItem('mycard-mute') === '1'; } catch(e){}
+$('mute').textContent = muted ? '🔇' : '🔊';
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; try { localStorage.setItem('mycard-mute', muted ? '1' : '0'); } catch(e){} };
+function au(){ if (muted) return null; try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch(e){ return null; } return ac; }
+function tone(f, d, type = 'sine', v = .14, delay = 0, slide = 0){
+  const a = au(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), gn = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
+  gn.gain.setValueAtTime(v, t); gn.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(gn).connect(a.destination); o.start(t); o.stop(t + d + .02);
+}
+const sTick = i => tone(500 + i * 120, .08, 'triangle', .1);
+const sFlip = () => tone(300, .25, 'sawtooth', .06, 0, 3);
+function sReveal(ri){
+  const base = [[523], [523, 659], [523, 659, 784], [523, 659, 784, 1047], [523, 659, 784, 1047, 1319, 1568]][ri];
+  base.forEach((f, i) => tone(f, .35 + ri * .08, 'triangle', .12, i * .09));
+  if (ri >= 3) base.forEach((f, i) => tone(f * 2, .5, 'sine', .05, .5 + i * .06));
+}
+const buzz = p => { if (!muted && navigator.vibrate) try { navigator.vibrate(p); } catch(e){} };
+
+// ---------- 축하 효과 ----------
+const fx = $('fx'), fg = fx.getContext('2d'); let parts = [], fxOn = false;
+function burst(ri){
+  fx.width = innerWidth; fx.height = innerHeight;
+  const n = [0, 0, 30, 70, 140][ri], cols = ri === 4 ? ['#ff5e7e', '#ffb13d', '#ffe94d', '#5fe08a', '#4dc3ff', '#9d7bff'] : ri === 3 ? ['#ffd84d', '#fff3b0', '#ffb13d'] : ['#c07bff', '#e6ccff'];
+  for (let i = 0; i < n; i++) { const a = Math.random() * 7, s = 4 + Math.random() * 9; parts.push({ x: innerWidth / 2, y: innerHeight * .4, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4, r: 3 + Math.random() * 5, c: cols[i % cols.length], life: 1 }); }
+  if (!fxOn && n) { fxOn = true; requestAnimationFrame(stepFx); }
+}
+function stepFx(){
+  fg.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter(p => p.life > 0);
+  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += .25; p.vx *= .99; p.life -= .012; fg.globalAlpha = Math.max(0, p.life); fg.fillStyle = p.c; fg.fillRect(p.x, p.y, p.r, p.r * 1.6); }
+  fg.globalAlpha = 1;
+  if (parts.length) requestAnimationFrame(stepFx); else { fxOn = false; fg.clearRect(0, 0, fx.width, fx.height); }
+}
+
+// ---------- 화면 흐름 ----------
+const BAD = ['시발','씨발','씨빨','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','븅신','좆','존나','졸라','개새','새끼','섀끼','지랄','ㅈㄹ','미친','미췬','엠창','느금','니애미','니엄마','애미','애비','닥쳐','꺼져','장애','찐따','틀딱','한남','김치녀','섹스','보지','자지','fuck','shit','bitch','sex','porn'];
+function isBad(s){ const t = s.toLowerCase().replace(/[\s\d_.\-~!@#$%^&*()+=|\\/?,'"`:;<>\[\]{}·]/g, ''); return BAD.some(w => t.includes(w)); }
+
+function sizeStage(){
+  // 카드가 버튼과 함께 한 화면에 들어오게: 폭과 높이 중 작은 쪽 기준
+  const byW = Math.min(innerWidth - 48, 380), byH = (innerHeight - 290) / 1.5;
+  document.documentElement.style.setProperty('--cw', Math.max(200, Math.floor(Math.min(byW, byH))) + 'px');
+}
+addEventListener('resize', sizeStage); sizeStage();
+
+let cur = null, friend = null, phase = 'idle', timers = [];
+const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); };
+const glowOf = ri => ['#ffffff66', '#5fb4ffaa', '#c07bffcc', '#ffcf3aee', '#ff5ed1ff'][ri];
+
+function startDraw(name, instant){
+  cur = makeCard(name);
+  drawCard($('card'), cur, false);
+  show('sCard'); scrollTo(0, 0);
+  $('flip').classList.remove('open'); $('btns').hidden = true; $('vs').hidden = true; $('rare').textContent = '';
+  $('stage').className = 'stage';
+  timers.forEach(clearTimeout); timers = [];
+  if (instant) { reveal(true); return; }
+  // 두근두근: 빛이 한 단계씩 올라가며 등급을 예고(마지막 단계가 실제 등급)
+  phase = 'charge';
+  $('hint').textContent = '두근두근…'; $('back').style.setProperty('--glow', glowOf(0));
+  $('stage').classList.add('shake');
+  for (let i = 0; i <= cur.ri; i++) timers.push(setTimeout(() => { $('back').style.setProperty('--glow', glowOf(i)); sTick(i); buzz(15); }, 350 + i * 420));
+  timers.push(setTimeout(() => { $('stage').classList.remove('shake'); $('stage').classList.add('idle'); $('hint').textContent = '👆 탭해서 뒤집기!'; phase = 'ready'; }, 500 + cur.ri * 420 + 250));
+}
+function reveal(silent){
+  phase = 'open';
+  $('stage').className = 'stage';
+  $('flip').classList.add('open');
+  const R = cur.R;
+  $('rare').innerHTML = `<span style="color:${R.col === 'rainbow' ? '#ffe94d' : R.col}">${R.k} · ${R.label}</span>${R.top ? ` <span style="color:var(--dim);font-weight:600">(${R.top})</span>` : ''}`;
+  if (!silent) { sFlip(); setTimeout(() => { sReveal(cur.ri); burst(cur.ri); buzz(cur.ri >= 3 ? [40, 60, 40, 60, 120] : 30); }, 380); }
+  // 친구 카드와 비교(친구 링크로 들어와 내 카드를 뽑았을 때)
+  if (friend && friend.name !== cur.name) {
+    const d = cur.power - friend.power;
+    $('vs').innerHTML = `⚔️ <b>${esc(cur.name)}</b> ${cur.power.toLocaleString()} vs <b>${esc(friend.name)}</b> ${friend.power.toLocaleString()}<br>` +
+      (d > 0 ? `🏆 전투력 <b>${d.toLocaleString()}</b> 차이로 승리!` : d < 0 ? `😭 전투력 <b>${(-d).toLocaleString()}</b> 차이로 패배…` : '🤝 완벽한 무승부!');
+    $('vs').hidden = false;
+  }
+  setTimeout(() => { $('btns').hidden = false; }, silent ? 0 : 700);
+}
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+$('stage').addEventListener('click', () => {
+  if (phase === 'ready') reveal(false);
+  else if (phase === 'charge') { timers.forEach(clearTimeout); timers = []; $('back').style.setProperty('--glow', glowOf(cur.ri)); reveal(false); } // 급한 사람은 바로
+});
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = norm($('name').value);
+  if (!n) { $('err').textContent = '이름을 넣어 주세요'; return; }
+  if (isBad(n)) { $('err').textContent = '쓸 수 없는 말이 들어 있어요'; return; }
+  $('err').textContent = ''; $('name').blur(); au();
+  startDraw(n, false);
+});
+$('peek').addEventListener('click', () => $('name').focus());
+$('again').addEventListener('click', () => {
+  show('sStart'); $('name').value = ''; $('friendBox').hidden = !friend;
+  if (matchMedia('(pointer:fine)').matches) $('name').focus();
+});
+
+// 친구가 보낸 링크(?n=이름): 친구 카드를 먼저 보여 주고 '내 카드도' 유도
+(function init(){
+  const n = norm(new URLSearchParams(location.search).get('n') || '').slice(0, 10);
+  if (n && !isBad(n)) {
+    friend = makeCard(n);
+    $('friendBox').innerHTML = `🃏 <b>${esc(n)}</b>의 카드: ${friend.R.k} · 전투력 ${friend.power.toLocaleString()}<br>내 이름을 넣고 전투력 대결! <button class="ghost" id="seeF" type="button" style="font-size:14px;padding:6px 10px;margin-top:6px">👀 친구 카드 보기</button>`;
+    $('seeF').onclick = () => startDraw(friend.name, true);
+    $('friendBox').hidden = false;
+  }
+  if (matchMedia('(pointer:fine)').matches) $('name').focus();
+})();
+
+// ---------- 저장·공유 ----------
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
+$('save').addEventListener('click', () => {
+  const c = document.createElement('canvas'); c.width = 720; c.height = 1080; drawCard(c, cur, true);
+  c.toBlob(async blob => {
+    if (!blob) return;
+    const file = new File([blob], 'mycard.png', { type: 'image/png' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '내 이름 카드' }); return; } }
+    catch(e){ if (e && e.name === 'AbortError') return; }
+    if (/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent)) { $('sheetImg').src = c.toDataURL('image/png'); $('sheet').classList.add('on'); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mycard.png';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('카드를 저장했어요');
+  }, 'image/png');
+});
+$('sheetClose').addEventListener('click', () => $('sheet').classList.remove('on'));
+$('share').addEventListener('click', async () => {
+  const url = location.origin + location.pathname + '?n=' + encodeURIComponent(cur.name);
+  const text = `🃏 내 카드 뽑음! ${cur.R.k} ${cur.job[1]} · 전투력 ${cur.power.toLocaleString()}\n필살기: ${cur.skill}\n너도 이름 넣고 나랑 대결해 봐 👉`;
+  try { if (navigator.share) { await navigator.share({ title: '내 이름 카드 뽑기', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('링크를 복사했어요'); } catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
+});
+</script>
+</body>
+</html>
