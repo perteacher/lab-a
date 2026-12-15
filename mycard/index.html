@@ -58,6 +58,7 @@ body.fighting h1,body.fighting .foot{display:none}
 .fr .nm .hp{margin-left:auto;font-variant-numeric:tabular-nums}
 .bar{height:13px;border-radius:7px;background:#0e0c20;overflow:hidden;margin:4px 0}
 .bar i{display:block;height:100%;width:100%;background:#5fe08a;border-radius:7px;transition:width .45s}
+.bar{position:relative}.bar i{position:relative}.bar u{position:absolute;inset:0 auto 0 0;width:100%;background:#fff;opacity:.75;border-radius:7px;transition:width .5s .4s}
 .bar i.low{background:#ff6b5e}
 .bar.gg{height:6px}.bar.gg i{background:#ffb13d}.bar.gg i.full{background:#ff5ed1;box-shadow:0 0 8px #ff5ed1}
 .fr .ps{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -81,6 +82,23 @@ body.fighting h1,body.fighting .foot{display:none}
 @media (max-width:350px){.moves button{font-size:13px}.moves small{font-size:10px}}
 @media (max-height:540px){.clash{min-height:92px}.clash .em{font-size:34px}.clash p{font-size:14px;min-height:38px}.tell{min-height:46px;padding:3px 12px;font-size:13.5px;line-height:1.35;margin-top:5px}.moves button{min-height:48px;padding:6px 2px}.fr{padding:5px 8px}.fr .av{height:48px;width:42px}.bhead{margin-bottom:4px}#sBattle{margin-top:-8px}}
 body.fighting main{max-width:840px}
+/* 타격감: 떠오르는 피해 숫자 · 화면 흔들림 · 필살기 컷인 */
+.fr{position:relative}
+.dmg{position:absolute;right:16%;top:50%;z-index:3;font-weight:900;font-size:var(--s,34px);line-height:1;color:#ff5b4d;-webkit-text-stroke:6px #fff;paint-order:stroke fill;pointer-events:none;animation:dmg 1.05s cubic-bezier(.2,1.5,.4,1) forwards}
+.dmg.up{color:#16a34a;right:48%}
+@keyframes dmg{0%{transform:translateY(-50%) scale(.3)}22%{transform:translateY(-60%) scale(1.25)}40%,70%{transform:translateY(-60%) scale(1);opacity:1}100%{transform:translateY(-120%) scale(.9);opacity:0}}
+#sBattle.quake{animation:qk .38s linear}
+@keyframes qk{15%{translate:-9px 5px}30%{translate:8px -6px}50%{translate:-6px 4px}70%{translate:4px -2px}}
+#cut{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;justify-content:center;gap:10px;background:#0a0818cc;overflow:hidden}
+#cut.on{display:flex}
+#cut .band{display:flex;align-items:center;gap:14px;margin:0 -24px;padding:18px 44px;rotate:-5deg;border-block:5px solid #fff;color:#fff;animation:bd .95s cubic-bezier(.1,.9,.3,1) both}
+#cut .band.r{flex-direction:row-reverse;text-align:right;animation-name:bdr}
+#cut .band>span{flex:none;font-size:clamp(64px,20vmin,130px);line-height:1.1}
+#cut .band div{flex:1;min-width:0;font-size:clamp(23px,6.4vmin,46px);font-weight:900;line-height:1.2;word-break:keep-all;text-shadow:0 3px 0 #0009,0 0 8px #000a}
+#cut .band small{display:block;font-size:.6em;margin-bottom:3px}
+@keyframes bd{0%{transform:translateX(-110%)}28%{transform:none}84%{transform:translateX(10px)}100%{transform:translateX(112%)}}
+@keyframes bdr{0%{transform:translateX(110%)}28%{transform:none}84%{transform:translateX(-10px)}100%{transform:translateX(-112%)}}
+@media (prefers-reduced-motion:reduce){#sBattle.quake,.fr.hit{animation:none}#cut .band,#cut .band.r{animation:none}}
 /* 세로로 넉넉한 화면(긴 폰·태블릿)에선 크게 */
 @media (min-height:740px){.clash{min-height:190px}.clash .em{font-size:72px}.clash .em span{min-width:80px}.clash p{font-size:18px;min-height:52px}.moves button{min-height:74px;font-size:16px}.moves small{font-size:12.5px}}
 @media (min-height:740px) and (min-width:700px){.bhead,.fr,.tell,.clash,.moves,#sBattle .btns{max-width:620px}.tell{font-size:19px;padding:10px 22px}.clash p{font-size:21px;min-height:62px}.clash .em{font-size:84px}.fr .av{width:66px;height:74px;font-size:38px}.fr .nm{font-size:19px}.fr .ps{font-size:15px}.bar{height:17px}.moves button{min-height:84px;font-size:20px}.moves small{font-size:15px}}
@@ -167,6 +185,7 @@ body.fighting main{max-width:840px}
 
   <p class="foot">이름으로 만든 장난 카드예요. 재미로만! 이름은 이 기기 안에서만 쓰여요.<br><a href="../">← lab-a 다른 앱</a></p>
 </main>
+<div id="cut" aria-hidden="true"></div>
 <div class="sheet" id="sheet"><img id="sheetImg" alt="내 이름 카드 이미지"><p>👆 이미지를 길게 눌러 저장하세요</p><button class="ghost" id="sheetClose">닫기</button></div>
 <div class="toast" id="toast"></div>
 
@@ -342,6 +361,11 @@ function burst(ri){
   const n = [0, 0, 30, 70, 140][ri], cols = ri === 4 ? ['#ff5e7e', '#ffb13d', '#ffe94d', '#5fe08a', '#4dc3ff', '#9d7bff'] : ri === 3 ? ['#ffd84d', '#fff3b0', '#ffb13d'] : ['#c07bff', '#e6ccff'];
   for (let i = 0; i < n; i++) { const a = Math.random() * 7, s = 4 + Math.random() * 9; parts.push({ x: innerWidth / 2, y: innerHeight * .4, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4, r: 3 + Math.random() * 5, c: cols[i % cols.length], life: 1 }); }
   if (!fxOn && n) { fxOn = true; requestAnimationFrame(stepFx); }
+}
+function sparks(x, y, n, cols){
+  if (!fxOn) { fx.width = innerWidth; fx.height = innerHeight; }
+  for (let i = 0; i < n; i++) { const a = Math.random() * 7, s = 2 + Math.random() * (4 + n / 6); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, r: 3 + Math.random() * 5, c: cols[i % cols.length], life: .6 + Math.random() * .2 }); }
+  if (!fxOn) { fxOn = true; requestAnimationFrame(stepFx); }
 }
 function stepFx(){
   fg.clearRect(0, 0, fx.width, fx.height);
@@ -525,7 +549,7 @@ function cpuPick(me, foe, lv, rand){
     if (h.length > 1 && rand() < Math.min(.45, .1 + lv * .06)) { const c = {}; h.forEach(x => c[x] = (c[x] || 0) + 1); m = COUNTER[Object.keys(c).sort((x, y) => c[y] - c[x])[0]]; }
     else { const w = [50 + spd, 50 + str, 50 + brain]; let x = rand() * (w[0] + w[1] + w[2]); m = x < w[0] ? 'q' : x < w[0] + w[1] ? 'h' : 'g'; }
   }
-  const honest = rand() < Math.max(.5, .79 - lv * .05 - brain * .0008);
+  const honest = rand() < [.79, .7, .65, .6, .56, .53][Math.min(lv, 5)] - brain * .0008; // 첫 상대는 연습, 두 번째부터 속임수
   const lies = ['q', 'h', 'g'].filter(x => x !== m);
   return { m, tell: honest ? m : lies[Math.floor(rand() * lies.length)], honest };
 }
@@ -538,16 +562,17 @@ const TELL = { q: ['발을 동동 구른다', '운동화 끈을 꽉 묶는다', 
 const any = a => a[Math.floor(Math.random() * a.length)];
 let best = 0; try { best = +localStorage.getItem('mycard-streak') || 0; } catch(e){}
 let bt = null, streak = 0, lastFoe = '';
+const HARD = 2; // 이만큼 연승하면 낌새 옆 그림 힌트가 사라짐(몸짓만 보고 읽기)
 
 function rowHtml(f){
   const c = f.cd, col = c.R.col === 'rainbow' ? '#ff5ed1' : c.R.col;
-  return `<div class="av" style="background:radial-gradient(${c.el[2]},${c.el[3]});border-color:${col}">${c.job[0]}</div><div class="inf"><div class="nm"><span>${esc(c.name)}</span><span style="color:${col}">${c.R.k}</span><span>${c.el[1]}</span><span class="hp"></span></div><div class="bar"><i></i></div><div class="bar gg"><i></i></div><div class="ps">✨ ${f.fxt}</div></div>`;
+  return `<div class="av" style="background:radial-gradient(${c.el[2]},${c.el[3]});border-color:${col}">${c.job[0]}</div><div class="inf"><div class="nm"><span>${esc(c.name)}</span><span style="color:${col}">${c.R.k}</span><span>${c.el[1]}</span><span class="hp"></span></div><div class="bar"><u></u><i></i></div><div class="bar gg"><i></i></div><div class="ps">✨ ${f.fxt}</div></div>`;
 }
 function paint(){
   for (const [id, f] of [['rowA', bt.A], ['rowB', bt.B]]) {
     const r = $(id), [h, g] = r.querySelectorAll('.bar i');
     r.querySelector('.hp').textContent = `HP ${f.hp}`;
-    h.style.width = f.hp / f.max * 100 + '%'; h.classList.toggle('low', danger(f));
+    h.style.width = r.querySelector('.bar u').style.width = f.hp / f.max * 100 + '%'; h.classList.toggle('low', danger(f));
     g.style.width = f.gauge + '%'; g.classList.toggle('full', f.gauge >= 100);
   }
 }
@@ -559,12 +584,12 @@ function matchup(a, b, mode){
 }
 function startBattle(a, b, mode){ // mode: cpu(연승) / friend(도전장) / duo(한 기기 둘이서)
   timers.forEach(clearTimeout); timers = [];
-  bt = { A: fighter(a), B: fighter(b), mode, turn: 1, lock: false, pickA: null, over: false };
+  bt = { A: fighter(a), B: fighter(b), mode, turn: 1, lock: false, pickA: null, over: false, hard: mode === 'cpu' && streak >= HARD }; $('cut').classList.remove('on');
   document.body.classList.add('fighting'); show('sBattle'); scrollTo(0, 0);
   $('rowA').innerHTML = rowHtml(bt.A); $('rowB').innerHTML = rowHtml(bt.B); paint();
   $('moves').hidden = false; $('rBtns').hidden = true; $('tell').hidden = false;
   $('emA').textContent = a.job[0]; $('emV').textContent = 'VS'; $('emB').textContent = b.job[0];
-  $('say').innerHTML = matchup(a, b, mode); kick($('clash'), 'go');
+  $('say').innerHTML = bt.hard && streak === HARD ? '이제 그림 힌트가 없어요!<br><em>몸짓만 보고</em> 읽어 봐요' : matchup(a, b, mode); kick($('clash'), 'go');
   [392, 523, 659].forEach((f, i) => tone(f, .15, 'square', .05, i * .09));
   nextTurn();
 }
@@ -572,7 +597,7 @@ function kick(el, c){ el.classList.remove(c); void el.offsetWidth; el.classList.
 function nextTurn(){
   const { A, B, mode, turn } = bt; bt.lock = false; bt.pickA = null;
   $('bInfo').textContent = (mode === 'cpu' ? (streak ? `🔥 ${streak}연승 중 · ` : '') : '') + `${turn}턴` + (turn > 10 ? ' · 🔔 종 치기 직전! 피해 1.5배' : '');
-  if (mode !== 'duo') { bt.cpu = cpuPick(B, A, mode === 'cpu' ? streak : 2, Math.random); $('tell').textContent = `👀 ${J(B.cd.name, '이', '가')} ${any(TELL[bt.cpu.tell])}… (${MV[bt.cpu.tell][0]}?)`; }
+  if (mode !== 'duo') { bt.cpu = cpuPick(B, A, mode === 'cpu' ? streak : 1, Math.random); $('tell').textContent = `👀 ${J(B.cd.name, '이', '가')} ${any(TELL[bt.cpu.tell])}…` + (bt.hard ? '' : ` (${MV[bt.cpu.tell][0]}?)`); }
   setTurn(A);
 }
 function setTurn(f){
@@ -602,6 +627,16 @@ function sayTurn(a, b, r){
   if (l === 'z') return `자다가 맞았다! ${nj(W, '이', '가')} 깨워 버렸다`;
   return { q: `${nj(W, '이', '가')} 한발 빨랐다!`, h: `${nj(W, '이', '가')} 막기를 뚫었다!`, g: `${nj(W, '이', '가')} 막고 되받아쳤다!` }[w];
 }
+function pop(id, txt, amt, up){
+  const e = document.createElement('div'); e.className = 'dmg' + (up ? ' up' : ''); e.textContent = txt; e.style.setProperty('--s', Math.min(62, 26 + amt) + 'px');
+  $(id).appendChild(e); setTimeout(() => e.remove(), 1050);
+  if (!up) { const b = $(id).getBoundingClientRect(); sparks(b.left + b.width * .72, b.top + b.height / 2, Math.min(60, 8 + amt), ['#ffd84d', '#ff6b5e', '#fff']); }
+}
+function cutIn(list){ // 필살기 이름이 화면을 가로지르는 1초
+  $('cut').innerHTML = list.map(f => `<div class="band${f === bt.B ? ' r' : ''}" style="background:linear-gradient(90deg,${f.cd.el[3]},${f.cd.el[2]},${f.cd.el[3]})"><span>${f.cd.job[0]}</span><div><small>${esc(f.cd.name)}의 필살기</small>${esc(f.cd.skill)}!!</div></div>`).join('');
+  $('cut').classList.add('on');
+  tone(110, .8, 'sawtooth', .07, 0, 6); [523, 784, 1047].forEach((f, i) => tone(f, .16, 'square', .05, .15 + i * .07)); buzz([20, 40, 20, 40, 60]);
+}
 function doTurn(a, b){
   const me = bt; bt.lock = true;
   document.querySelectorAll('#moves button').forEach(x => x.disabled = true);
@@ -609,21 +644,29 @@ function doTurn(a, b){
   const lied = bt.mode !== 'duo' && !bt.cpu.honest;
   $('emA').textContent = MV[a][0]; $('emV').textContent = '⚡'; $('emB').textContent = MV[b][0]; $('say').textContent = ''; kick($('clash'), 'go');
   tone(220, .25, 'sawtooth', .05, 0, 2);
+  const sp = [a === 's' && bt.A, b === 's' && bt.B].filter(Boolean);
+  if (sp.length) timers.push(setTimeout(() => { if (bt === me) cutIn(sp); }, 300));
   timers.push(setTimeout(() => {
     if (bt !== me) return;
+    $('cut').classList.remove('on');
     const r = playTurn(bt.A, bt.B, a, b, bt.turn, Math.random);
     const dm = [r.toB && `${esc(bt.B.cd.name)} -${r.toB}`, r.toA && `${esc(bt.A.cd.name)} -${r.toA}`, r.hA && `${esc(bt.A.cd.name)} +${r.hA}`, r.hB && `${esc(bt.B.cd.name)} +${r.hB}`].filter(Boolean).join(' · ');
     $('say').innerHTML = sayTurn(a, b, r) + (dm ? `<br>${dm}` : '');
     $('tell').innerHTML = r.notes.length ? r.notes.map(([f, s]) => `💢 ${esc(f.cd.name)}: ${esc(s)}`).join('<br>') : bt.mode === 'duo' ? '공개!' : lied ? '😏 낌새는 속임수였다!' : '👀 낌새 그대로였다!';
     if (r.toA) kick($('rowA'), 'hit'); if (r.toB) kick($('rowB'), 'hit');
-    const big = a === 's' || b === 's';
-    if (r.toA || r.toB) { tone(big ? 90 : 150, big ? .5 : .18, 'square', .12, 0, .4); buzz(big ? [60, 40, 90] : 35); if (big) burst(3); }
+    const big = sp.length > 0, top = Math.max(r.toA, r.toB), ko = !bt.A.hp || !bt.B.hp;
+    if (r.toA) pop('rowA', '-' + r.toA, r.toA); if (r.toB) pop('rowB', '-' + r.toB, r.toB);
+    if (r.hA) pop('rowA', '+' + r.hA, r.hA, true); if (r.hB) pop('rowB', '+' + r.hB, r.hB, true);
+    if (big || ko || top >= 24) kick($('sBattle'), 'quake');
+    if (r.win) $('emV').textContent = r.win === bt.A ? '▶' : '◀';
+    if (ko) { $('emV').textContent = 'K.O.'; tone(70, .7, 'sawtooth', .12, .05, .5); }
+    if (r.toA || r.toB) { tone(big ? 90 : 150, big ? .5 : .18, 'square', .12, 0, .4); buzz(big || ko ? [60, 40, 90] : 35); if (top >= 24) tone(60, .25, 'triangle', .16); if (big) burst(3); }
     else tone(700, .12, 'triangle', .08);
     if (r.hA || r.hB) [523, 659, 784].forEach((f, i) => tone(f, .2, 'sine', .07, .1 + i * .08));
     paint();
     const done = !bt.A.hp || !bt.B.hp || bt.turn >= 20; bt.turn++;
-    timers.push(setTimeout(() => { if (bt === me) done ? finish() : nextTurn(); }, done ? 1100 : r.notes.length ? 1700 : 1250));
-  }, 380));
+    timers.push(setTimeout(() => { if (bt === me) done ? finish() : nextTurn(); }, done ? 1400 : r.notes.length ? 1700 : 1250));
+  }, sp.length ? 1250 : 380));
 }
 function finish(){
   const { A, B, mode } = bt, pa = A.hp / A.max, pb = B.hp / B.max, d = pa - pb; bt.over = true;
@@ -646,7 +689,7 @@ function finish(){
   if (w && (mode === 'duo' || w === A)) { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .12, i * .11)); burst(4); } else [392, 330, 262].forEach((f, i) => tone(f, .3, 'triangle', .1, i * .16));
 }
 function cpuCard(me){ let n; do n = any(CPU); while (n === lastFoe || n === me.name); lastFoe = n; return makeCard(n); }
-function leaveBattle(){ const a = bt.A.cd; bt = null; streak = 0; duoP1 = null; document.body.classList.remove('fighting'); startDraw(a.name, true); }
+function leaveBattle(){ const a = bt.A.cd; bt = null; streak = 0; duoP1 = null; $('cut').classList.remove('on'); document.body.classList.remove('fighting'); startDraw(a.name, true); }
 $('fight').addEventListener('click', () => {
   if (duoP1) return startBattle(duoP1, cur, 'duo');
   if (friend && friend.name === cur.name) return toStart();
