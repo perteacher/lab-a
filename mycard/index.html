@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>내 이름 카드 뽑기</title>
-<meta name="description" content="이름을 넣으면 나만의 등급 카드(직업·필살기·전투력)가 뽑혀요. 같은 이름은 언제나 같은 카드!">
+<title>내 이름 카드 배틀</title>
+<meta name="description" content="이름을 넣으면 나만의 등급 카드(직업·필살기·전투력)가 뽑혀요. 뽑은 카드로 상대 수를 읽고 싸우는 1분 카드 배틀!">
 <meta name="theme-color" content="#14112a">
 <style>
 :root{--bg:#14112a;--panel:#211c44;--line:#3a3370;--fg:#f6f3ff;--dim:#a49fc9;--accent:#ffd84d}
@@ -43,7 +43,50 @@ button.ghost{background:#2d2660;color:var(--fg);border:1px solid var(--line)}
 .vs{background:#2d2660;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px;margin:0 0 10px;text-align:center;width:100%;max-width:400px;line-height:1.45;word-break:keep-all}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:400px}
 .btns .wide{grid-column:1/-1}
-.btns button{white-space:nowrap;font-size:17px;padding:13px 10px}
+.btns button{white-space:nowrap;font-size:16px;padding:12px 6px}
+[hidden]{display:none!important}
+/* 배틀 */
+body.fighting h1,body.fighting .foot{display:none}
+.bhead{display:flex;align-items:center;gap:10px;width:100%;max-width:440px;margin-bottom:8px;padding-right:36px;font-size:15px;font-weight:700;color:var(--dim)}
+.bhead button{font-size:14px;padding:7px 11px;border-radius:10px}
+.fr{display:flex;gap:10px;align-items:center;width:100%;max-width:440px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 10px}
+.fr.turn{border-color:var(--accent)}
+.fr .av{flex:none;width:50px;height:58px;border-radius:9px;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:28px}
+.fr .inf{flex:1;min-width:0}
+.fr .nm{display:flex;gap:6px;font-size:15px;font-weight:800;white-space:nowrap}
+.fr .nm span:first-child{overflow:hidden;text-overflow:ellipsis}
+.fr .nm .hp{margin-left:auto;font-variant-numeric:tabular-nums}
+.bar{height:13px;border-radius:7px;background:#0e0c20;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;width:100%;background:#5fe08a;border-radius:7px;transition:width .45s}
+.bar i.low{background:#ff6b5e}
+.bar.gg{height:6px}.bar.gg i{background:#ffb13d}.bar.gg i.full{background:#ff5ed1;box-shadow:0 0 8px #ff5ed1}
+.fr .ps{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr.hit{animation:hit .35s}
+@keyframes hit{20%{transform:translateX(-9px);background:#7a2230}50%{transform:translateX(8px)}80%{transform:translateX(-4px)}}
+.tell{min-height:56px;display:flex;align-items:center;justify-content:center;margin:8px 0 0;padding:8px 14px;border-radius:14px;background:#f6f3ff;color:#221c44;font-size:15px;font-weight:700;text-align:center;word-break:keep-all;max-width:440px}
+.clash{width:100%;max-width:440px;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.clash .em{display:flex;align-items:center;gap:22px;font-size:48px;line-height:1.15}
+.clash .em i{font-size:20px;font-weight:900;color:var(--accent);font-style:normal}
+.clash .em span{display:inline-block;min-width:54px}
+.clash.go #emA{animation:ga .3s}.clash.go #emB{animation:gb .3s}
+@keyframes ga{from{transform:translateX(-70px) scale(.5)}}@keyframes gb{from{transform:translateX(70px) scale(.5)}}
+.clash p{margin:4px 0;font-size:16px;font-weight:700;line-height:1.4;word-break:keep-all;min-height:45px}
+.clash p em{font-style:normal;color:var(--accent)}
+.moves{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:100%;max-width:440px;margin-top:8px}
+.moves button{grid-column:span 2;padding:11px 2px;background:#3a3278;color:var(--fg);border:1px solid #5a4fae;font-size:15px;min-height:60px}
+.moves button:nth-child(n+4){grid-column:span 3}
+.moves b{display:block;white-space:nowrap}.moves small{display:block;font-size:11.5px;font-weight:600;color:#c9c3f0;margin-top:3px;white-space:nowrap}
+.moves button.ready{background:linear-gradient(90deg,#ff5e7e,#b04dff);border-color:#fff}.moves button.ready small{color:#fff}
+#sBattle .btns{margin-top:8px}
+@media (max-width:350px){.moves button{font-size:13px}.moves small{font-size:10px}}
+@media (max-height:540px){.clash{min-height:92px}.clash .em{font-size:34px}.clash p{font-size:14px;min-height:38px}.tell{min-height:46px;padding:3px 12px;font-size:13.5px;line-height:1.35;margin-top:5px}.moves button{min-height:48px;padding:6px 2px}.fr{padding:5px 8px}.fr .av{height:48px;width:42px}.bhead{margin-bottom:4px}#sBattle{margin-top:-8px}}
+body.fighting main{max-width:840px}
+/* 세로로 넉넉한 화면(긴 폰·태블릿)에선 크게 */
+@media (min-height:740px){.clash{min-height:190px}.clash .em{font-size:72px}.clash .em span{min-width:80px}.clash p{font-size:18px;min-height:52px}.moves button{min-height:74px;font-size:16px}.moves small{font-size:12.5px}}
+@media (min-height:740px) and (min-width:700px){.bhead,.fr,.tell,.clash,.moves,#sBattle .btns{max-width:620px}.tell{font-size:19px;padding:10px 22px}.clash p{font-size:21px;min-height:62px}.clash .em{font-size:84px}.fr .av{width:66px;height:74px;font-size:38px}.fr .nm{font-size:19px}.fr .ps{font-size:15px}.bar{height:17px}.moves button{min-height:84px;font-size:20px}.moves small{font-size:15px}}
+/* 폰 가로: 왼쪽 선수·오른쪽 조작 두 줄 배치 */
+@media (max-height:430px) and (min-width:560px){#sBattle.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px;align-items:center;width:100%;max-width:800px}#sBattle>*{max-width:none!important;margin:0!important}
+.bhead{grid-column:1/-1}#rowB{grid-column:1;grid-row:2}.clash{grid-column:1;grid-row:3}#rowA{grid-column:1;grid-row:4}.tell{grid-column:2;grid-row:2}.moves,#rBtns{grid-column:2;grid-row:3/5}.clash p{min-height:40px}.moves button{font-size:14px}.moves small{font-size:11px}}
 .peek{position:relative;width:240px;height:200px;margin:8px 0 6px}
 .pc{position:absolute;top:10px;width:120px;height:178px;border-radius:12px;background:repeating-linear-gradient(45deg,#2b2370 0 10px,#251e60 10px 20px);border:4px solid #e8e2ff;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#e8e2ff;animation:bob 2.2s ease-in-out infinite}
 .pc1{left:10px;rotate:-12deg;box-shadow:0 0 18px 2px #5fb4ffaa;animation-delay:-.4s}
@@ -67,16 +110,17 @@ button.ghost{background:#2d2660;color:var(--fg);border:1px solid var(--line)}
 <button id="mute" aria-label="소리 켜기/끄기">🔊</button>
 <canvas id="fx"></canvas>
 <main>
-  <h1>🃏 내 이름 카드 뽑기</h1>
+  <h1>🃏 내 이름 카드 배틀</h1>
 
   <section class="screen on" id="sStart">
-    <p class="sub">이름을 넣으면 <b>나만의 등급 카드</b>가 나와요.<br>같은 이름은 언제나 같은 카드! 친구 이름도 넣어 봐요.</p>
+    <p class="sub" id="startSub">이름을 넣으면 <b>나만의 카드</b>가 나와요.<br>뽑은 카드로 <b>상대 수를 읽고</b> 싸워 봐요!</p>
     <div class="friend" id="friendBox" hidden></div>
     <form id="form" autocomplete="off">
       <input id="name" maxlength="10" placeholder="이름이나 별명" enterkeyhint="go" aria-label="이름">
       <button id="go" type="submit">뽑기</button>
     </form>
     <p class="err" id="err"></p>
+    <button class="ghost" id="p2cancel" type="button" hidden style="font-size:15px;padding:9px 14px">← 둘이서 배틀 그만두기</button>
     <div class="peek" id="peek"><div class="pc pc1">?</div><div class="pc pc2">?</div><div class="pc pc3">?</div></div>
     <p class="odds">나올 확률 · <span style="color:#cfd3e6">N 34%</span> · <span style="color:#5fb4ff">R 30%</span> · <span style="color:#c07bff">SR 21%</span> · <span style="color:#ffcf3a">SSR 11%</span> · <b class="rb">UR 4%</b></p>
   </section>
@@ -91,9 +135,33 @@ button.ghost{background:#2d2660;color:var(--fg);border:1px solid var(--line)}
     <p class="rare" id="rare"></p>
     <div class="vs" id="vs" hidden></div>
     <div class="btns" id="btns" hidden>
-      <button id="save">📸 카드 저장</button>
-      <button id="share">⚔️ 대결 신청</button>
-      <button class="ghost wide" id="again">🔁 다른 이름 뽑기</button>
+      <button class="wide" id="fight">⚔️ 이 카드로 배틀!</button>
+      <button class="ghost" id="duo">👥 둘이서 배틀</button>
+      <button class="ghost" id="share">🔗 친구에게 도전장</button>
+      <button class="ghost" id="save">📸 카드 저장</button>
+      <button class="ghost" id="again">🔁 다른 이름</button>
+    </div>
+  </section>
+
+  <section class="screen" id="sBattle">
+    <div class="bhead"><button class="ghost" id="quit">✕ 그만</button><span id="bInfo"></span></div>
+    <div class="fr foe" id="rowB"></div>
+    <div class="tell" id="tell"></div>
+    <div class="clash" id="clash"><div class="em"><span id="emA"></span><i id="emV">VS</i><span id="emB"></span></div><p id="say"></p></div>
+    <div class="fr me" id="rowA"></div>
+    <div class="moves" id="moves">
+      <button data-m="q"><b>👟 날쌘 공격</b><small>묵직 공격을 이김</small></button>
+      <button data-m="h"><b>💪 묵직 공격</b><small>막기를 뚫음</small></button>
+      <button data-m="g"><b>🛡️ 막고 반격</b><small>날쌘 공격을 이김</small></button>
+      <button data-m="z"><b>😴 쿨쿨</b><small>HP 회복 · 한 번만</small></button>
+      <button data-m="s"><b>💥 필살기</b><small id="spTxt"></small></button>
+    </div>
+    <div class="btns" id="rBtns" hidden>
+      <button class="wide" id="next"></button>
+      <button class="ghost" id="rSave">📸 결과 저장</button>
+      <button class="ghost" id="rShare">🔗 친구에게 도전장</button>
+      <button class="ghost" id="rCpu">🤖 다른 상대</button>
+      <button class="ghost wide" id="rCard">🃏 내 카드로 돌아가기</button>
     </div>
   </section>
 
@@ -243,7 +311,7 @@ function drawCard(c, cd, forSave){
   // 전투력
   g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `800 26px ${F}`; g.fillText('전투력', 48, 1030);
   g.fillStyle = rarityFill(g, R, 140, 1000, 380, 1060); g.font = `900 48px ${F}`; g.fillText(cd.power.toLocaleString(), 140, 1030);
-  g.textAlign = 'right'; g.fillStyle = '#8f89c0'; g.font = `500 21px ${F}`; g.fillText(forSave ? 'perteacher.github.io/lab-a/mycard' : '내 이름 카드 뽑기', W - 48, 1032);
+  g.textAlign = 'right'; g.fillStyle = '#8f89c0'; g.font = `500 21px ${F}`; g.fillText(forSave ? 'perteacher.github.io/lab-a/mycard' : '내 이름 카드 배틀', W - 48, 1032);
 }
 
 // ---------- 소리 ----------
@@ -289,12 +357,11 @@ function isBad(s){ const t = s.toLowerCase().replace(/[\s\d_.\-~!@#$%^&*()+=|\\/
 
 function sizeStage(){
   // 카드가 버튼과 함께 한 화면에 들어오게: 폭과 높이 중 작은 쪽 기준
-  const byW = Math.min(innerWidth - 48, 380), byH = (innerHeight - 290) / 1.5;
-  document.documentElement.style.setProperty('--cw', Math.max(200, Math.floor(Math.min(byW, byH))) + 'px');
+  const byW = Math.min(innerWidth - 48, 380), byH = (innerHeight - 345 - (friend ? 55 : 0)) / 1.5;
+  document.documentElement.style.setProperty('--cw', Math.max(innerWidth < 360 ? 140 : 168, Math.floor(Math.min(byW, byH))) + 'px');
 }
+let cur = null, friend = null, duoP1 = null, phase = 'idle', timers = [];
 addEventListener('resize', sizeStage); sizeStage();
-
-let cur = null, friend = null, phase = 'idle', timers = [];
 const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); };
 const glowOf = ri => ['#ffffff66', '#5fb4ffaa', '#c07bffcc', '#ffcf3aee', '#ff5ed1ff'][ri];
 
@@ -322,12 +389,12 @@ function reveal(silent){
   if (!silent) { sFlip(); setTimeout(() => { sReveal(cur.ri); burst(cur.ri); buzz(cur.ri >= 3 ? [40, 60, 40, 60, 120] : 30); }, 380); }
   // 친구 카드와 비교(친구 링크로 들어와 내 카드를 뽑았을 때)
   if (friend && friend.name !== cur.name) {
-    const d = cur.power - friend.power;
-    $('vs').innerHTML = `⚔️ <b>${esc(cur.name)}</b> ${cur.power.toLocaleString()} vs <b>${esc(friend.name)}</b> ${friend.power.toLocaleString()}<br>` +
-      (d > 0 ? `🏆 전투력 <b>${d.toLocaleString()}</b> 차이로 승리!` : d < 0 ? `😭 전투력 <b>${(-d).toLocaleString()}</b> 차이로 패배…` : '🤝 완벽한 무승부!');
+    $('vs').innerHTML = `⚔️ <b>${esc(friend.name)}</b>(${friend.R.k})의 도전장! 배틀로 겨뤄요`;
     $('vs').hidden = false;
   }
-  setTimeout(() => { $('btns').hidden = false; }, silent ? 0 : 700);
+  $('fight').textContent = duoP1 ? `⚔️ ${duoP1.name} vs ${cur.name} 시작!` : friend && friend.name !== cur.name ? `⚔️ ${friend.name}에게 도전!` : friend ? '✏️ 내 카드 뽑으러 가기' : '⚔️ 이 카드로 배틀!';
+  $('duo').hidden = !!duoP1; $('share').classList.toggle('wide', !!duoP1);
+  timers.push(setTimeout(() => { $('btns').hidden = false; }, silent ? 0 : 700));
 }
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -345,16 +412,24 @@ $('form').addEventListener('submit', e => {
 });
 $('peek').addEventListener('click', () => $('name').focus());
 $('again').addEventListener('click', () => {
-  show('sStart'); $('name').value = ''; $('friendBox').hidden = !friend;
-  if (matchMedia('(pointer:fine)').matches) $('name').focus();
+  toStart();
 });
+function toStart(){
+  show('sStart'); $('name').value = ''; $('friendBox').hidden = !friend || !!duoP1;
+  $('startSub').innerHTML = duoP1 ? `👥 <b>${esc(duoP1.name)}</b>의 상대는 누구?<br>두 번째 선수 이름을 넣어 주세요` : START_SUB;
+  $('p2cancel').hidden = !duoP1;
+  if (matchMedia('(pointer:fine)').matches) $('name').focus();
+}
+const START_SUB = $('startSub').innerHTML;
+$('duo').addEventListener('click', () => { duoP1 = cur; toStart(); });
+$('p2cancel').addEventListener('click', () => { const c = duoP1; duoP1 = null; startDraw(c.name, true); });
 
 // 친구가 보낸 링크(?n=이름): 친구 카드를 먼저 보여 주고 '내 카드도' 유도
 (function init(){
   const n = norm(new URLSearchParams(location.search).get('n') || '').slice(0, 10);
   if (n && !isBad(n)) {
-    friend = makeCard(n);
-    $('friendBox').innerHTML = `🃏 <b>${esc(n)}</b>의 카드: ${friend.R.k} · 전투력 ${friend.power.toLocaleString()}<br>내 이름을 넣고 전투력 대결! <button class="ghost" id="seeF" type="button" style="font-size:14px;padding:6px 10px;margin-top:6px">👀 친구 카드 보기</button>`;
+    friend = makeCard(n); sizeStage();
+    $('friendBox').innerHTML = `🃏 <b>${esc(n)}</b>의 카드: ${friend.R.k} · 전투력 ${friend.power.toLocaleString()}<br>내 이름을 넣고 배틀로 이겨 봐요! <button class="ghost" id="seeF" type="button" style="font-size:14px;padding:6px 10px;margin-top:6px">👀 친구 카드 보기</button>`;
     $('seeF').onclick = () => startDraw(friend.name, true);
     $('friendBox').hidden = false;
   }
@@ -364,25 +439,243 @@ $('again').addEventListener('click', () => {
 // ---------- 저장·공유 ----------
 function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
 $('save').addEventListener('click', () => {
-  const c = document.createElement('canvas'); c.width = 720; c.height = 1080; drawCard(c, cur, true);
+  const c = document.createElement('canvas'); c.width = 720; c.height = 1080; drawCard(c, cur, true); exportImg(c, 'mycard.png');
+});
+function exportImg(c, fname){
   c.toBlob(async blob => {
     if (!blob) return;
-    const file = new File([blob], 'mycard.png', { type: 'image/png' });
+    const file = new File([blob], fname, { type: 'image/png' });
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '내 이름 카드' }); return; } }
     catch(e){ if (e && e.name === 'AbortError') return; }
     if (/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent)) { $('sheetImg').src = c.toDataURL('image/png'); $('sheet').classList.add('on'); return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mycard.png';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    toast('카드를 저장했어요');
+    toast('이미지를 저장했어요');
   }, 'image/png');
-});
+}
 $('sheetClose').addEventListener('click', () => $('sheet').classList.remove('on'));
-$('share').addEventListener('click', async () => {
+$('share').addEventListener('click', () => shareCard());
+async function shareCard(extra){
   const url = location.origin + location.pathname + '?n=' + encodeURIComponent(cur.name);
-  const text = `🃏 내 카드 뽑음! ${cur.R.k} ${cur.job[1]} · 전투력 ${cur.power.toLocaleString()}\n필살기: ${cur.skill}\n너도 이름 넣고 나랑 대결해 봐 👉`;
-  try { if (navigator.share) { await navigator.share({ title: '내 이름 카드 뽑기', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
+  const text = extra || `🃏 내 카드 뽑음! ${cur.R.k} ${cur.job[1]} · 전투력 ${cur.power.toLocaleString()}\n필살기: ${cur.skill}\n내 카드 이길 수 있어? 배틀 신청 👉`;
+  try { if (navigator.share) { await navigator.share({ title: '내 이름 카드 배틀', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('링크를 복사했어요'); } catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
+}
+
+// ========== 카드 배틀 ==========
+// 규칙(순수 함수, DOM 없음): 날쌘 > 묵직 > 막기 > 날쌘. 능력치는 위력을 정하고, 승부는 '수 읽기'가 정함.
+/*RULES*/
+const MV = { q: ['👟', '날쌘 공격'], h: ['💪', '묵직 공격'], g: ['🛡️', '막기'], s: ['💥', '필살기'], z: ['😴', '쿨쿨'] };
+const BEATS = { q: 'h', h: 'g', g: 'q' }, COUNTER = { h: 'q', g: 'h', q: 'g' };
+const ELW = { // 속성 상성(피해 +12%)과 이유
+  '불': { '풀': '활활 타요', '얼음': '녹여 버려요', '초코': '녹여 버려요' }, '물': { '불': '꺼 버려요', '국물': '싱겁게 만들어요' },
+  '번개': { '물': '찌릿하게 해요', '빛': '더 번쩍여요' }, '풀': { '물': '쭉쭉 마셔요', '번개': '땅으로 흘려요' },
+  '얼음': { '풀': '얼려요', '국물': '식혀 버려요' }, '빛': { '밤': '환하게 밝혀요', '얼음': '녹여요' },
+  '밤': { '풀': '재워 버려요', '초코': '야식 금지시켜요' }, '국물': { '밤': '야식으로 유혹해요', '빛': '김으로 가려요' },
+  '초코': { '번개': '당 충전으로 버텨요', '국물': '디저트로 이겨요' } };
+const PFX = [['h', '묵직 공격 +20%'], ['q', '날쌘 공격 +20%'], ['all', '모든 공격 +8%'], ['hp', '최대 HP +12'], ['heal', '위험할 때 HP +15'],
+  ['g', '반격 +20%'], ['gauge', '필살기 게이지 30 시작'], ['z', '쿨쿨 회복 1.5배'], ['last', '위험할 때 공격 +30%'], ['dodge', '처음 맞는 공격 반감'],
+  ['dodge', '처음 맞는 공격 반감'], ['gauge', '필살기 게이지 30 시작'], ['q', '날쌘 공격 +20%'], ['s', '필살기 +20%'], ['last', '위험할 때 공격 +30%']]; // PAS와 같은 순서
+function fighter(cd){
+  const [str, spd, brain, pop, food, slp] = cd.stats, fx = PFX[PAS.indexOf(cd.pas)], k = fx[0];
+  const max = Math.round(100 + food * .25 + (k === 'hp' ? 12 : 0));
+  return { cd, k, fxt: fx[1], max, hp: max, gauge: k === 'gauge' ? 30 : 0, gain: 20 + pop * .12, slept: false, combo: 0, first: k === 'dodge', heal: k === 'heal', hist: [],
+    pow: { q: 14 + spd * .12, h: 15 + str * .12, g: 14 + brain * .12, s: 26 + cd.dmg / 6500 * 12 }, zz: (14 + slp * .16) * (k === 'z' ? 1.5 : 1) };
+}
+const danger = f => f.hp < f.max * .35;
+function strike(a, d, m, mul, rand, notes){
+  let x = a.pow[m] * mul * (.92 + rand() * .16);
+  if (a.k === m) x *= 1.2; if (a.k === 'all') x *= 1.08; if (a.k === 'last' && danger(a)) x *= 1.3;
+  if ((ELW[a.cd.el[0]] || {})[d.cd.el[0]]) x *= 1.12;
+  if (d.first) { d.first = false; x *= .5; notes.push([d, '리듬 회피! 피해 절반']); }
+  return Math.max(1, Math.round(x));
+}
+// 한 턴 처리. 반환: A·B가 받은 피해/회복, 이긴 쪽, 알림
+function playTurn(A, B, a, b, turn, rand){
+  const late = turn > 10 ? 1.5 : 1, notes = []; let toA = 0, toB = 0, hA = 0, hB = 0, win = null;
+  if (a === 'z') { hA = Math.round(A.zz); A.slept = true; }
+  if (b === 'z') { hB = Math.round(B.zz); B.slept = true; }
+  if (a === 's') A.gauge = 0; if (b === 's') B.gauge = 0;
+  const atk = m => m === 'q' || m === 'h';
+  if (a === b) { if (a === 's' || atk(a)) { const m = (a === 's' ? 1 : .5) * late; toB = strike(A, B, a, m, rand, notes); toA = strike(B, A, b, m, rand, notes); } }
+  else if (a === 's') { toB = strike(A, B, 's', (b === 'g' ? .5 : 1) * late, rand, notes); win = A; }
+  else if (b === 's') { toA = strike(B, A, 's', (a === 'g' ? .5 : 1) * late, rand, notes); win = B; }
+  else if (BEATS[a] === b || (b === 'z' && atk(a))) { toB = strike(A, B, a, late, rand, notes); win = A; }
+  else if (BEATS[b] === a || (a === 'z' && atk(b))) { toA = strike(B, A, b, late, rand, notes); win = B; }
+  if (win) { // 연속으로 두 번 이기면 상대 '약점'이 터짐
+    const L = win === A ? B : A; win.combo++; L.combo = 0;
+    if (win.combo >= 2) { win.combo = 0; if (win === A) toB += 8; else toA += 8; L.gauge = Math.max(0, L.gauge - 30); notes.push([L, `약점 “${L.cd.weak.replace(/[“”]/g, '')}” 발동! 피해 +8`]); }
+  }
+  for (const [f, d, h, m] of [[A, toA, hA, a], [B, toB, hB, b]]) {
+    f.hp = Math.max(0, Math.min(f.max, f.hp + h) - d);
+    if (f.heal && f.hp > 0 && danger(f)) { f.heal = false; f.hp += 15; notes.push([f, '특성 발동! HP +15']); }
+    if (m !== 's') f.gauge = Math.min(100, f.gauge + f.gain + (d ? 8 : 0));
+    f.hist.push(m);
+  }
+  return { toA, toB, hA, hB, win, notes };
+}
+// 컴퓨터: 카드 성격(능력치)대로 고르고, 연승할수록 속임수·읽기가 늘어남. tell = 겉으로 보이는 낌새
+function cpuPick(me, foe, lv, rand){
+  let m;
+  const [str, spd, brain] = me.cd.stats;
+  if (me.gauge >= 100 && rand() < .5) m = 's';
+  else if (!me.slept && me.hp < me.max * .5 && rand() < .3) m = 'z';
+  else {
+    const h = foe.hist.slice(-4).filter(x => COUNTER[x]);
+    if (h.length > 1 && rand() < Math.min(.45, .1 + lv * .06)) { const c = {}; h.forEach(x => c[x] = (c[x] || 0) + 1); m = COUNTER[Object.keys(c).sort((x, y) => c[y] - c[x])[0]]; }
+    else { const w = [50 + spd, 50 + str, 50 + brain]; let x = rand() * (w[0] + w[1] + w[2]); m = x < w[0] ? 'q' : x < w[0] + w[1] ? 'h' : 'g'; }
+  }
+  const honest = rand() < Math.max(.5, .79 - lv * .05 - brain * .0008);
+  const lies = ['q', 'h', 'g'].filter(x => x !== m);
+  return { m, tell: honest ? m : lies[Math.floor(rand() * lies.length)], honest };
+}
+/*/RULES*/
+
+const CPU = ['졸린감자', '급식왕', '복도의바람', '우유두개', '지우개부자', '창가고양이', '새벽네시', '매점단골', '양말한짝', '뛰는거북이', '삼각김밥', '공책도둑',
+  '수학싫어', '앞머리장군', '번개다리', '조용한폭풍', '체육만점', '하품대장', '연필심', '돈까스요정', '지각직전', '귤까는곰', '이불속왕', '물병던지기', '종치면뛰어', '단팥빵', '느긋한펭귄', '사물함유령', '호떡장인', '필통속우주'];
+const TELL = { q: ['발을 동동 구른다', '운동화 끈을 꽉 묶는다', '몸을 앞으로 숙인다'], h: ['어깨를 빙빙 돌린다', '숨을 크게 들이쉰다', '주먹을 꽉 쥔다'], g: ['슬쩍 눈치를 본다', '한 발 물러선다', '책가방을 앞으로 든다'],
+  s: ['눈이 번쩍 빛난다', '교실 공기가 떨린다'], z: ['하품을 참고 있다', '눈꺼풀이 무겁다'] };
+const any = a => a[Math.floor(Math.random() * a.length)];
+let best = 0; try { best = +localStorage.getItem('mycard-streak') || 0; } catch(e){}
+let bt = null, streak = 0, lastFoe = '';
+
+function rowHtml(f){
+  const c = f.cd, col = c.R.col === 'rainbow' ? '#ff5ed1' : c.R.col;
+  return `<div class="av" style="background:radial-gradient(${c.el[2]},${c.el[3]});border-color:${col}">${c.job[0]}</div><div class="inf"><div class="nm"><span>${esc(c.name)}</span><span style="color:${col}">${c.R.k}</span><span>${c.el[1]}</span><span class="hp"></span></div><div class="bar"><i></i></div><div class="bar gg"><i></i></div><div class="ps">✨ ${f.fxt}</div></div>`;
+}
+function paint(){
+  for (const [id, f] of [['rowA', bt.A], ['rowB', bt.B]]) {
+    const r = $(id), [h, g] = r.querySelectorAll('.bar i');
+    r.querySelector('.hp').textContent = `HP ${f.hp}`;
+    h.style.width = f.hp / f.max * 100 + '%'; h.classList.toggle('low', danger(f));
+    g.style.width = f.gauge + '%'; g.classList.toggle('full', f.gauge >= 100);
+  }
+}
+function matchup(a, b, mode){
+  const x = (ELW[a.el[0]] || {})[b.el[0]], y = (ELW[b.el[0]] || {})[a.el[0]];
+  if (x) return `${a.el[1]} ${J(a.el[0], '이', '가')} ${b.el[1]} ${J(b.el[0], '을', '를')} ${x}! <em>${esc(a.name)} 공격 +12%</em>`;
+  if (y) return `${b.el[1]} ${J(b.el[0], '이', '가')} ${a.el[1]} ${J(a.el[0], '을', '를')} ${y}! <em>${esc(b.name)} 공격 +12%</em>`;
+  return mode === 'duo' ? '번갈아 몰래 고르고, 동시에 공개!' : '낌새를 읽고 이길 수를 골라요!';
+}
+function startBattle(a, b, mode){ // mode: cpu(연승) / friend(도전장) / duo(한 기기 둘이서)
+  timers.forEach(clearTimeout); timers = [];
+  bt = { A: fighter(a), B: fighter(b), mode, turn: 1, lock: false, pickA: null, over: false };
+  document.body.classList.add('fighting'); show('sBattle'); scrollTo(0, 0);
+  $('rowA').innerHTML = rowHtml(bt.A); $('rowB').innerHTML = rowHtml(bt.B); paint();
+  $('moves').hidden = false; $('rBtns').hidden = true; $('tell').hidden = false;
+  $('emA').textContent = a.job[0]; $('emV').textContent = 'VS'; $('emB').textContent = b.job[0];
+  $('say').innerHTML = matchup(a, b, mode); kick($('clash'), 'go');
+  [392, 523, 659].forEach((f, i) => tone(f, .15, 'square', .05, i * .09));
+  nextTurn();
+}
+function kick(el, c){ el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+function nextTurn(){
+  const { A, B, mode, turn } = bt; bt.lock = false; bt.pickA = null;
+  $('bInfo').textContent = (mode === 'cpu' ? (streak ? `🔥 ${streak}연승 중 · ` : '') : '') + `${turn}턴` + (turn > 10 ? ' · 🔔 종 치기 직전! 피해 1.5배' : '');
+  if (mode !== 'duo') { bt.cpu = cpuPick(B, A, mode === 'cpu' ? streak : 2, Math.random); $('tell').textContent = `👀 ${J(B.cd.name, '이', '가')} ${any(TELL[bt.cpu.tell])}… (${MV[bt.cpu.tell][0]}?)`; }
+  setTurn(A);
+}
+function setTurn(f){
+  const duo = bt.mode === 'duo'; bt.who = f;
+  if (duo) $('tell').textContent = `🙈 ${f.cd.name} 차례! ${J((f === bt.A ? bt.B : bt.A).cd.name, '은', '는')} 화면 보지 않기`;
+  $('rowA').classList.toggle('turn', duo && f === bt.A); $('rowB').classList.toggle('turn', duo && f === bt.B);
+  const full = f.gauge >= 100;
+  document.querySelectorAll('#moves button').forEach(b => { const m = b.dataset.m; b.disabled = m === 's' ? !full : m === 'z' ? f.slept : false; b.classList.toggle('ready', m === 's' && full); });
+  $('spTxt').textContent = full ? f.cd.skill : `게이지 ${Math.floor(f.gauge)}%`;
+}
+$('moves').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled || !bt || bt.lock || bt.over) return;
+  const m = b.dataset.m; tone(440, .06, 'triangle', .08); buzz(10); b.blur();
+  if (bt.mode === 'duo' && !bt.pickA) { // 첫 사람 선택은 화면에 드러내지 않고 바로 다음 사람에게
+    bt.pickA = m; bt.lock = true; document.querySelectorAll('#moves button').forEach(x => x.disabled = true);
+    $('tell').textContent = `🤫 골랐어요! ${bt.B.cd.name}에게 넘겨 주세요`;
+    const me = bt; timers.push(setTimeout(() => { if (bt === me) { bt.lock = false; setTurn(bt.B); } }, 900)); return;
+  }
+  if (bt.mode === 'duo') doTurn(bt.pickA, m); else doTurn(m, bt.cpu.m);
 });
+function sayTurn(a, b, r){
+  const { A, B } = bt, n = f => `<em>${esc(f.cd.name)}</em>`, nj = (f, x, y) => `<em>${esc(J(f.cd.name, x, y))}</em>`;
+  if (a === b) return { q: '동시에 슉! 서로 스쳤다', h: '쾅! 정면으로 부딪혔다', g: '둘 다 막기만… 어색한 침묵', s: '필살기끼리 대충돌!!', z: '둘 다 잠들었다. 평화롭다' }[a];
+  if (!r.win) return `${nj(a === 'z' ? A : B, '은', '는')} 쿨쿨, 상대는 괜히 막았다`;
+  const W = r.win, L = W === A ? B : A, w = W === A ? a : b, l = W === A ? b : a;
+  if (w === 's') return `${n(W)}의 「${esc(W.cd.skill)}」!!` + (l === 'g' ? ' 막아서 절반만!' : '');
+  if (l === 'z') return `자다가 맞았다! ${nj(W, '이', '가')} 깨워 버렸다`;
+  return { q: `${nj(W, '이', '가')} 한발 빨랐다!`, h: `${nj(W, '이', '가')} 막기를 뚫었다!`, g: `${nj(W, '이', '가')} 막고 되받아쳤다!` }[w];
+}
+function doTurn(a, b){
+  const me = bt; bt.lock = true;
+  document.querySelectorAll('#moves button').forEach(x => x.disabled = true);
+  $('rowA').classList.remove('turn'); $('rowB').classList.remove('turn');
+  const lied = bt.mode !== 'duo' && !bt.cpu.honest;
+  $('emA').textContent = MV[a][0]; $('emV').textContent = '⚡'; $('emB').textContent = MV[b][0]; $('say').textContent = ''; kick($('clash'), 'go');
+  tone(220, .25, 'sawtooth', .05, 0, 2);
+  timers.push(setTimeout(() => {
+    if (bt !== me) return;
+    const r = playTurn(bt.A, bt.B, a, b, bt.turn, Math.random);
+    const dm = [r.toB && `${esc(bt.B.cd.name)} -${r.toB}`, r.toA && `${esc(bt.A.cd.name)} -${r.toA}`, r.hA && `${esc(bt.A.cd.name)} +${r.hA}`, r.hB && `${esc(bt.B.cd.name)} +${r.hB}`].filter(Boolean).join(' · ');
+    $('say').innerHTML = sayTurn(a, b, r) + (dm ? `<br>${dm}` : '');
+    $('tell').innerHTML = r.notes.length ? r.notes.map(([f, s]) => `💢 ${esc(f.cd.name)}: ${esc(s)}`).join('<br>') : bt.mode === 'duo' ? '공개!' : lied ? '😏 낌새는 속임수였다!' : '👀 낌새 그대로였다!';
+    if (r.toA) kick($('rowA'), 'hit'); if (r.toB) kick($('rowB'), 'hit');
+    const big = a === 's' || b === 's';
+    if (r.toA || r.toB) { tone(big ? 90 : 150, big ? .5 : .18, 'square', .12, 0, .4); buzz(big ? [60, 40, 90] : 35); if (big) burst(3); }
+    else tone(700, .12, 'triangle', .08);
+    if (r.hA || r.hB) [523, 659, 784].forEach((f, i) => tone(f, .2, 'sine', .07, .1 + i * .08));
+    paint();
+    const done = !bt.A.hp || !bt.B.hp || bt.turn >= 20; bt.turn++;
+    timers.push(setTimeout(() => { if (bt === me) done ? finish() : nextTurn(); }, done ? 1100 : r.notes.length ? 1700 : 1250));
+  }, 380));
+}
+function finish(){
+  const { A, B, mode } = bt, pa = A.hp / A.max, pb = B.hp / B.max, d = pa - pb; bt.over = true;
+  const w = d > 0 ? A : d < 0 ? B : null, l = w === A ? B : A; bt.w = w;
+  let rec = false;
+  if (mode === 'cpu') { if (w === A) { streak++; if (streak > best) { best = streak; rec = streak > 1; try { localStorage.setItem('mycard-streak', best); } catch(e){} } } }
+  const ended = mode === 'cpu' && w === B ? streak : 0;
+  let s = !w ? '둘 다 쓰러졌다! 무승부' : l.cd.ri < w.cd.ri && w === B && mode !== 'duo' ? `${B.cd.R.k} 카드는 셌다… 낌새를 다시 읽어 봐요` : w.cd.ri < l.cd.ri ? `${w.cd.R.k} 카드로 ${l.cd.R.k} 카드를 이겼다!!` : w.hp <= 15 ? `HP ${w.hp} 남기고 아슬아슬하게!` : w.hp > w.max * .7 ? '완벽한 수 읽기!' : '끝까지 잘 싸웠다!';
+  if (w === A && mode === 'cpu' && streak > 1) s += ` · 🔥 ${streak}연승` + (rec ? ' 신기록' : '');
+  if (ended) s += ` · ${ended}연승에서 멈춤(최고 ${best})`;
+  bt.line = s; if (mode === 'cpu' && w === B) streak = 0;
+  bt.title = !w ? '🤝 무승부!' : mode === 'duo' ? `🏆 ${w.cd.name} 승리!` : w === A ? '🏆 이겼다!' : '😭 졌다…';
+  $('emA').textContent = A.cd.job[0]; $('emB').textContent = B.cd.job[0]; $('emV').textContent = !w ? '=' : w === A ? '👑◀' : '▶👑';
+  $('say').innerHTML = `<em style="font-size:22px">${esc(bt.title)}</em><br>${esc(s)}`;
+  $('tell').hidden = true; $('moves').hidden = true; $('rBtns').hidden = false;
+  $('bInfo').textContent = mode === 'cpu' && best ? `최고 ${best}연승` : '';
+  $('next').textContent = mode !== 'cpu' ? '🔁 한 판 더!' : w === A ? '다음 상대 ▶' : '🔁 새 상대에게 도전';
+  $('rCpu').hidden = mode !== 'friend'; $('rCard').classList.toggle('wide', mode !== 'friend');
+  $('rShare').hidden = mode === 'duo'; $('rSave').classList.toggle('wide', mode === 'duo');
+  if (w && (mode === 'duo' || w === A)) { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .12, i * .11)); burst(4); } else [392, 330, 262].forEach((f, i) => tone(f, .3, 'triangle', .1, i * .16));
+}
+function cpuCard(me){ let n; do n = any(CPU); while (n === lastFoe || n === me.name); lastFoe = n; return makeCard(n); }
+function leaveBattle(){ const a = bt.A.cd; bt = null; streak = 0; duoP1 = null; document.body.classList.remove('fighting'); startDraw(a.name, true); }
+$('fight').addEventListener('click', () => {
+  if (duoP1) return startBattle(duoP1, cur, 'duo');
+  if (friend && friend.name === cur.name) return toStart();
+  if (friend) return startBattle(cur, friend, 'friend');
+  streak = 0; startBattle(cur, cpuCard(cur), 'cpu');
+});
+$('next').addEventListener('click', () => { const { A, B, mode } = bt; startBattle(A.cd, mode === 'cpu' ? cpuCard(A.cd) : B.cd, mode); });
+$('rCpu').addEventListener('click', () => { const a = bt.A.cd; streak = 0; startBattle(a, cpuCard(a), 'cpu'); });
+$('quit').addEventListener('click', leaveBattle);
+$('rCard').addEventListener('click', leaveBattle);
+$('rShare').addEventListener('click', () => {
+  const { A, B, w, line } = bt; cur = A.cd;
+  shareCard(w === A ? `⚔️ 카드 배틀 승리! ${A.cd.name}(${A.cd.R.k}) vs ${B.cd.name}(${B.cd.R.k})\n${line}\n내 카드 이길 수 있어? 👉` : `⚔️ 내 ${A.cd.R.k} 카드 ‘${A.cd.job[1]}’에게 덤벼 봐! 👉`);
+});
+$('rSave').addEventListener('click', () => {
+  const { A, B, w, title, line } = bt, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1080;
+  const bg = g.createLinearGradient(0, 0, 0, 1080); bg.addColorStop(0, '#3a2c8a'); bg.addColorStop(1, '#14112a'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1080);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd84d'; fitText(g, title, 980, 76, 900); g.fillText(title, 540, 84);
+  g.fillStyle = '#fff'; fitText(g, line, 980, 38, 700); g.fillText(line, 540, 160);
+  [[A, 40], [B, 560]].forEach(([f, x]) => {
+    const k = document.createElement('canvas'); k.width = 720; k.height = 1080; drawCard(k, f.cd, false);
+    g.globalAlpha = w && w !== f ? .45 : 1; g.drawImage(k, x, 236, 480, 720); g.globalAlpha = 1;
+    if (w === f) { g.font = `90px ${F}`; g.fillText('👑', x + 240, 226); }
+  });
+  g.fillStyle = '#ffd84d'; g.font = `900 64px ${F}`; g.lineWidth = 12; g.strokeStyle = '#14112a'; g.strokeText('VS', 540, 590); g.fillText('VS', 540, 590);
+  g.fillStyle = '#a49fc9'; g.font = `500 28px ${F}`; g.fillText('내 이름 카드 배틀 · perteacher.github.io/lab-a/mycard', 540, 1018);
+  exportImg(c, 'mycard-battle.png');
+});
+
 </script>
 </body>
 </html>
