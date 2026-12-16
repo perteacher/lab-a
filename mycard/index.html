@@ -69,6 +69,8 @@ body.fighting h1,body.fighting .foot{display:none}
 .fr.hit{animation:hit .35s}
 @keyframes hit{20%{transform:translateX(-9px);background:#7a2230}50%{transform:translateX(8px)}80%{transform:translateX(-4px)}}
 .tell{min-height:56px;display:flex;align-items:center;justify-content:center;margin:8px 0 0;padding:8px 14px;border-radius:14px;background:#f6f3ff;color:#221c44;font-size:15px;font-weight:700;text-align:center;word-break:keep-all;max-width:440px}
+.tell.tick{position:relative;overflow:hidden}.tell.tick::after{content:'';position:absolute;left:0;bottom:0;height:7px;width:100%;background:#ff3d5a;transform-origin:left;animation:tick 5s linear forwards}@keyframes tick{to{transform:scaleX(0)}}
+.tell.hot{background:#ffd84d;box-shadow:0 0 0 3px #ff5b4d}
 .clash{width:100%;max-width:440px;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .clash .em{display:flex;align-items:center;gap:22px;font-size:48px;line-height:1.15}
 .clash .em i{font-size:20px;font-weight:900;color:var(--accent);font-style:normal}
@@ -100,6 +102,7 @@ body.fighting main{max-width:840px}
 #cut .band>span{flex:none;font-size:clamp(64px,20vmin,130px);line-height:1.1}
 #cut .band div{flex:1;min-width:0;font-size:clamp(23px,6.4vmin,46px);font-weight:900;line-height:1.2;word-break:keep-all;text-shadow:0 3px 0 #0009,0 0 8px #000a}
 #cut .band small{display:block;font-size:.6em;margin-bottom:3px}
+#cut.boss{background:#2a0510ee}#cut.boss .band{animation-duration:1.9s}
 @keyframes bd{0%{transform:translateX(-110%)}28%{transform:none}84%{transform:translateX(10px)}100%{transform:translateX(112%)}}
 @keyframes bdr{0%{transform:translateX(110%)}28%{transform:none}84%{transform:translateX(-10px)}100%{transform:translateX(-112%)}}
 @media (prefers-reduced-motion:reduce){#sBattle.quake,.fr.hit{animation:none}#cut .band,#cut .band.r{animation:none}}
@@ -510,6 +513,16 @@ const PFX = [['h', '묵직 공격 +20%'], ['q', '날쌘 공격 +20%'], ['all', '
 const SNACK = { milk: ['🥛', '우유', '최대 HP +8'], chili: ['🌶️', '매운 떡', '모든 공격 +5%'], candy: ['🍬', '사탕', '게이지 +20 시작'], yog: ['🧃', '주스', '날쌘 공격 +12%'],
   egg: ['🥚', '달걀', '묵직 공격 +12%'], gim: ['🍙', '주먹밥', '반격 +12%'], pillow: ['🍌', '바나나', '쿨쿨 회복 +10'], lens: ['🔍', '돋보기', '다음 판 그림 힌트'] };
 const FOEHP = 5;
+// 보스: 4번째 상대마다. 카드는 고정, 저마다 판의 규칙을 하나 바꿈
+const bossTurn = s => s % 4 === 3, HEAVY = 1.6, BOSSHP = { mon: 12, exam: 36, vac: 12 };
+const BR = { k: 'BOSS', col: '#ff6b5e', label: '보스', top: '' };
+const BOSS = {
+  mon: { name: '월요일 아침', el: '얼음', job: ['⏰', '주말 파괴자'], stats: [78, 60, 62, 70, 66, 12], power: 9901, skill: '5분만 더 금지령', dmg: 4100, weak: '공휴일', pas: '3턴마다 모든 피해 1.6배', lore: '일주일에 한 번, 반드시 온다. 막아 낸 사람은 아직 없다.', say: '3턴마다 <em>서로 피해 1.6배!</em><br>그 턴은 꼭 읽어야 해요' },
+  exam: { name: '기말고사', el: '번개', job: ['📝', '범위 넓히는 자'], stats: [92, 90, 98, 70, 72, 30], power: 9902, skill: '시험 범위 추가 공지', dmg: 4400, weak: '오픈북', pas: '낌새가 객관식, 하나는 진짜', lore: '“이건 안 나온다”고 한 문제만 골라서 나온다.', say: '낌새가 <em>객관식</em>으로 나와요!<br>둘 중 하나는 진짜' },
+  vac: { name: '방학 마지막 날', el: '밤', job: ['🏖️', '밀린 숙제의 왕'], stats: [66, 92, 64, 72, 64, 40], power: 9903, skill: '밀린 일기 30장', dmg: 4300, weak: '방학 하루 연장', pas: '매 턴 5초 안에 골라야 함', lore: '분명 어제 방학했는데, 벌써 와 있다.', say: '시간이 순식간에 사라져요!<br><em>5초 안에</em> 골라요' } };
+function bossCard(id){ const b = BOSS[id]; return { ...b, boss: id, R: BR, ri: 4, el: EL.find(e => e[0] === b.el), art: 7 }; }
+// 기말고사의 낌새: 진짜 수 하나 + 가짜 하나를 섞어서
+function quiz(m, rand){ const o = ['q', 'h', 'g'].filter(x => x !== m), f = o[Math.floor(rand() * o.length)]; return rand() < .5 ? [m, f] : [f, m]; }
 function feed(f, bag){
   for (const k of bag) {
     if (k === 'milk') f.hp = f.max += 8; if (k === 'chili') for (const m in f.pow) f.pow[m] *= 1.05;
@@ -522,8 +535,8 @@ function rollSnacks(rand, hard){
   const a = Object.keys(SNACK).filter(k => k !== 'lens' || hard), o = []; while (o.length < 3) o.push(a.splice(Math.floor(rand() * a.length), 1)[0]); return o;
 }
 function fighter(cd){
-  const [str, spd, brain, pop, food, slp] = cd.stats, fx = PFX[PAS.indexOf(cd.pas)], k = fx[0];
-  const max = Math.round(100 + food * .25 + (k === 'hp' ? 12 : 0));
+  const [str, spd, brain, pop, food, slp] = cd.stats, fx = cd.boss ? [cd.boss, cd.pas] : PFX[PAS.indexOf(cd.pas)], k = fx[0];
+  const max = Math.round(100 + food * .25 + (k === 'hp' ? 12 : 0) + (BOSSHP[cd.boss] || 0));
   return { cd, k, fxt: fx[1], max, hp: max, gauge: k === 'gauge' ? 30 : 0, gain: 20 + pop * .12, slept: false, combo: 0, first: k === 'dodge', heal: k === 'heal', hist: [],
     pow: { q: 14 + spd * .12, h: 15 + str * .12, g: 14 + brain * .12, s: 26 + cd.dmg / 6500 * 12 }, zz: (14 + slp * .16) * (k === 'z' ? 1.5 : 1) };
 }
@@ -537,7 +550,7 @@ function strike(a, d, m, mul, rand, notes){
 }
 // 한 턴 처리. 반환: A·B가 받은 피해/회복, 이긴 쪽, 알림
 function playTurn(A, B, a, b, turn, rand){
-  const late = turn > 10 ? 1.5 : 1, notes = []; let toA = 0, toB = 0, hA = 0, hB = 0, win = null;
+  const late = (turn > 10 ? 1.5 : 1) * (B.k === 'mon' && turn % 3 === 0 ? HEAVY : 1), notes = []; let toA = 0, toB = 0, hA = 0, hB = 0, win = null;
   if (a === 'z') { hA = Math.round(A.zz); A.slept = true; }
   if (b === 'z') { hB = Math.round(B.zz); B.slept = true; }
   if (a === 's') A.gauge = 0; if (b === 's') B.gauge = 0;
@@ -584,6 +597,8 @@ const any = a => a[Math.floor(Math.random() * a.length)];
 let best = 0; try { best = +localStorage.getItem('mycard-streak') || 0; } catch(e){}
 let bt = null, streak = 0, lastFoe = '', bag = [];
 let newbie = true; try { newbie = !localStorage.getItem('mycard-fought'); } catch(e){}
+let beat = []; try { beat = (localStorage.getItem('mycard-boss') || '').split(',').filter(x => BOSS[x]); } catch(e){}
+const trophies = () => Object.keys(BOSS).map(k => beat.includes(k) ? BOSS[k].job[0] : '❔').join('');
 const bagIcons = b => { const c = {}; b.forEach(k => { if (k !== 'lens') c[k] = (c[k] || 0) + 1; }); return Object.keys(c).map(k => SNACK[k][0] + (c[k] > 1 ? '×' + c[k] : '')).join(' '); };
 const HARD = 2; // 이만큼 연승하면 낌새 옆 그림 힌트가 사라짐(몸짓만 보고 읽기)
 
@@ -609,14 +624,19 @@ function startBattle(a, b, mode){ // mode: cpu(연승) / friend(도전장) / duo
   timers.forEach(clearTimeout); timers = [];
   if (mode !== 'cpu' || !streak) bag = [];
   const lens = bag[bag.length - 1] === 'lens';
-  bt = { A: feed(fighter(a), bag), B: fighter(b), mode, turn: 1, lock: false, pickA: null, over: false, hard: mode === 'cpu' && streak >= HARD && !lens, guide: newbie && mode !== 'duo' };
+  bt = { A: feed(fighter(a), bag), B: fighter(b), mode, turn: 1, lock: false, pickA: null, over: false, hard: mode === 'cpu' && streak >= HARD && !lens, boss: b.boss, clock: [], guide: newbie && mode !== 'duo' };
   bt.A.bag = bagIcons(bag); if (mode === 'cpu') { bt.B.hp = bt.B.max += streak * FOEHP; bt.B.plus = streak * FOEHP; } $('cut').classList.remove('on');
   document.body.classList.add('fighting'); show('sBattle'); scrollTo(0, 0);
   $('rowA').innerHTML = rowHtml(bt.A); $('rowB').innerHTML = rowHtml(bt.B); paint();
   $('moves').hidden = false; $('rBtns').hidden = true; $('tell').hidden = false;
   $('emA').textContent = a.job[0]; $('emV').textContent = 'VS'; $('emB').textContent = b.job[0];
-  $('say').innerHTML = lens ? '🔍 돋보기 사용!<br><em>이번 판은 그림 힌트</em>가 보여요' : bt.hard && streak === HARD ? '이제 그림 힌트가 없어요!<br><em>몸짓만 보고</em> 읽어 봐요' : matchup(a, b, mode); kick($('clash'), 'go');
+  $('say').innerHTML = lens ? '🔍 돋보기 사용!<br><em>이번 판은 그림 힌트</em>가 보여요' : b.boss ? b.say : bt.hard && streak === HARD ? '이제 그림 힌트가 없어요!<br><em>몸짓만 보고</em> 읽어 봐요' : matchup(a, b, mode); kick($('clash'), 'go');
   [392, 523, 659].forEach((f, i) => tone(f, .15, 'square', .05, i * .09));
+  if (b.boss) { // 보스 등장 띠
+    const me = bt; $('cut').innerHTML = `<div class="band r" style="background:linear-gradient(90deg,#3a0512,#c4203f,#3a0512)"><span>${b.job[0]}</span><div><small>👹 보스 등장!</small>${esc(b.name)}</div></div>`;
+    $('cut').classList.add('on', 'boss'); [98, 92, 98, 73].forEach((f, i) => tone(f, .4, 'sawtooth', .1, .15 + i * .32)); buzz([80, 100, 80, 100, 200]);
+    timers.push(setTimeout(() => { if (bt === me) { $('cut').classList.remove('on', 'boss'); if (b.boss === 'vac') startClock(); } }, 1900));
+  }
   nextTurn();
   if (bt.guide) { // 생애 첫 배틀의 첫 턴만: 이기는 버튼을 짚어 줌
     const t = bt.cpu.tell, w = COUNTER[t], nm = { q: '날쌘 공격', h: '묵직 공격', g: '막고 반격' };
@@ -625,10 +645,20 @@ function startBattle(a, b, mode){ // mode: cpu(연승) / friend(도전장) / duo
   }
 }
 function kick(el, c){ el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+function stopClock(){ bt.clock.forEach(clearTimeout); bt.clock = []; $('tell').classList.remove('tick'); }
+function startClock(){ // 방학 마지막 날: 5초 안에 못 고르면 아무 수나 나감
+  const me = bt; stopClock(); kick($('tell'), 'tick');
+  [2, 3, 4].forEach(t => bt.clock.push(setTimeout(() => { if (bt === me) tone(700 + t * 80, .07, 'square', .06); }, t * 1000)));
+  bt.clock.push(setTimeout(() => { if (bt !== me || bt.lock || bt.over) return; bt.late = true; doTurn(any(['q', 'h', 'g']), bt.cpu.m); }, 5000));
+}
 function nextTurn(){
   const { A, B, mode, turn } = bt; bt.lock = false; bt.pickA = null;
   $('bInfo').textContent = (mode === 'cpu' ? (streak ? `🔥 ${streak}연승 중 · ` : '') : '') + `${turn}턴` + (turn > 10 ? ' · 🔔 종 치기 직전! 피해 1.5배' : '');
   if (mode !== 'duo') { bt.cpu = cpuPick(B, A, mode === 'cpu' ? streak : 1, Math.random); if (bt.guide && turn === 1) { bt.cpu.tell = bt.cpu.m; bt.cpu.honest = true; } $('tell').textContent = `👀 ${J(B.cd.name, '이', '가')} ${any(TELL[bt.cpu.tell])}…` + (bt.hard ? '' : ` (${MV[bt.cpu.tell][0]}?)`); }
+  const heavy = bt.boss === 'mon' && turn % 3 === 0; $('tell').classList.toggle('hot', heavy);
+  if (heavy) { $('tell').textContent = '⚠️ 이번 턴 피해 1.6배! ' + $('tell').textContent.slice(3); tone(98, .5, 'sawtooth', .09); buzz([40, 40, 40]); }
+  if (bt.boss === 'exam') { const z = bt.quiz = quiz(bt.cpu.m, Math.random); $('tell').innerHTML = `다음 중 상대가 낼 수는?<br>① ${MV[z[0]].join(' ')} &nbsp; ② ${MV[z[1]].join(' ')}`; }
+  if (bt.boss === 'vac' && turn > 1) startClock();
   setTurn(A);
 }
 function setTurn(f){
@@ -669,7 +699,7 @@ function cutIn(list){ // 필살기 이름이 화면을 가로지르는 1초
   tone(110, .8, 'sawtooth', .07, 0, 6); [523, 784, 1047].forEach((f, i) => tone(f, .16, 'square', .05, .15 + i * .07)); buzz([20, 40, 20, 40, 60]);
 }
 function doTurn(a, b){
-  const me = bt; bt.lock = true;
+  const me = bt; bt.lock = true; stopClock(); $('tell').classList.remove('hot'); const late = bt.late; bt.late = false;
   document.querySelectorAll('#moves button').forEach(x => { x.disabled = true; x.classList.remove('guide'); });
   if (bt.guide && newbie) { newbie = false; try { localStorage.setItem('mycard-fought', '1'); } catch(e){} }
   $('rowA').classList.remove('turn'); $('rowB').classList.remove('turn');
@@ -684,7 +714,7 @@ function doTurn(a, b){
     const r = playTurn(bt.A, bt.B, a, b, bt.turn, Math.random);
     const dm = [r.toB && `${esc(bt.B.cd.name)} -${r.toB}`, r.toA && `${esc(bt.A.cd.name)} -${r.toA}`, r.hA && `${esc(bt.A.cd.name)} +${r.hA}`, r.hB && `${esc(bt.B.cd.name)} +${r.hB}`].filter(Boolean).join(' · ');
     $('say').innerHTML = sayTurn(a, b, r) + (dm ? `<br>${dm}` : '');
-    $('tell').innerHTML = r.notes.length ? r.notes.map(([f, s]) => `💢 ${esc(f.cd.name)}: ${esc(s)}`).join('<br>') : bt.mode === 'duo' ? '공개!' : lied ? '😏 낌새는 속임수였다!' : '👀 낌새 그대로였다!';
+    $('tell').innerHTML = late ? '⏰ 시간 초과! 아무 수나 나갔다' : r.notes.length ? r.notes.map(([f, s]) => `💢 ${esc(f.cd.name)}: ${esc(s)}`).join('<br>') : bt.mode === 'duo' ? '공개!' : bt.boss === 'exam' ? `정답은 ${bt.quiz[0] === b ? '①' : '②'} ${MV[b].join(' ')}` : lied ? '😏 낌새는 속임수였다!' : '👀 낌새 그대로였다!';
     if (r.toA) kick($('rowA'), 'hit'); if (r.toB) kick($('rowB'), 'hit');
     const big = sp.length > 0, top = Math.max(r.toA, r.toB), ko = !bt.A.hp || !bt.B.hp;
     if (r.toA) pop('rowA', '-' + r.toA, r.toA); if (r.toB) pop('rowB', '-' + r.toB, r.toB);
@@ -707,23 +737,28 @@ function finish(){
   if (mode === 'cpu') { if (w === A) { streak++; if (streak > best) { best = streak; rec = streak > 1; try { localStorage.setItem('mycard-streak', best); } catch(e){} } } }
   const ended = mode === 'cpu' && w === B ? streak : 0;
   let s = !w ? '둘 다 쓰러졌다! 무승부' : w === B && mode !== 'duo' ? (l.cd.ri < w.cd.ri ? `${B.cd.R.k} 카드는 셌다… 낌새를 다시 읽어 봐요` : w.hp <= 15 ? `아깝다! 상대 HP ${w.hp} 남았는데…` : '수를 읽혔다… 다른 수를 섞어 봐요') : w.cd.ri < l.cd.ri ? `${w.cd.R.k} 카드로 ${l.cd.R.k} 카드를 이겼다!!` : w.hp <= 15 ? `HP ${w.hp} 남기고 아슬아슬하게!` : w.hp > w.max * .7 ? '완벽한 수 읽기!' : '끝까지 잘 싸웠다!';
+  const boss = B.cd.boss, down = boss && w === A;
+  if (down) { s = `${J(B.cd.name, '을', '를')} 이겨 냈다!`; if (!beat.includes(boss)) { beat.push(boss); try { localStorage.setItem('mycard-boss', beat.join(',')); } catch(e){} } }
+  else if (boss && w === B) s = `역시 ${J(B.cd.name, '은', '는')} 강했다` + (B.hp <= 15 ? ` (HP ${B.hp} 남음!)` : '');
   if (w === A && mode === 'cpu' && streak > 1) s += ` · 🔥 ${streak}연승` + (rec ? ' 신기록' : '');
   if (ended) s += ` · ${ended}연승에서 멈춤(최고 ${best})`;
   bt.line = s; if (mode === 'cpu' && w === B) streak = 0;
-  bt.title = !w ? '🤝 무승부!' : mode === 'duo' ? `🏆 ${w.cd.name} 승리!` : w === A ? '🏆 이겼다!' : '😭 졌다…';
+  bt.title = !w ? '🤝 무승부!' : mode === 'duo' ? `🏆 ${w.cd.name} 승리!` : down ? '👑 보스 격파!' : w === A ? '🏆 이겼다!' : '😭 졌다…';
   $('emA').textContent = A.cd.job[0]; $('emB').textContent = B.cd.job[0]; $('emV').textContent = !w ? '=' : w === A ? '👑◀' : '▶👑';
   $('say').innerHTML = `<em style="font-size:22px">${esc(bt.title)}</em><br>${esc(s)}`;
   $('tell').hidden = true; $('moves').hidden = true; $('rBtns').hidden = false;
-  $('bInfo').textContent = mode === 'cpu' && best ? `최고 ${best}연승` : '';
+  $('bInfo').textContent = mode === 'cpu' && best ? `최고 ${best}연승` + (best > 2 ? ` · 보스 ${trophies()}` : '') : '';
   $('next').textContent = mode !== 'cpu' ? '🔁 한 판 더!' : w === A ? '다음 상대 ▶' : '🔁 새 상대에게 도전';
-  const eat = mode === 'cpu' && w === A; $('next').hidden = eat; $('snacks').hidden = !eat; bt.ended = ended;
-  if (eat) $('snacks').querySelector('div').innerHTML = rollSnacks(Math.random, streak >= HARD).map(k => `<button data-k="${k}"><b>${SNACK[k][0]}</b>${SNACK[k][1]}<small>${SNACK[k][2]}</small></button>`).join('');
+  const eat = mode === 'cpu' && w === A; $('next').hidden = eat; $('snacks').hidden = !eat; bt.ended = ended; bt.down = down;
+  $('snacks').querySelector('p').textContent = down ? '👑 보스 격파 보상! 이번 간식은 효과 2배' : bossTurn(streak) ? '👹 다음은 보스! 간식 챙기고 가요' : '🎒 간식 하나 챙겨서 다음 상대로!';
+  if (eat) $('snacks').querySelector('div').innerHTML = rollSnacks(Math.random, streak >= HARD && !down && !bossTurn(streak)).map(k => `<button data-k="${k}"><b>${SNACK[k][0]}</b>${SNACK[k][1]}<small>${SNACK[k][2]}</small></button>`).join('');
   $('rCpu').hidden = mode !== 'friend'; $('rCard').classList.toggle('wide', mode !== 'friend');
   $('rShare').hidden = mode === 'duo'; $('rSave').classList.toggle('wide', mode === 'duo');
   if (w && (mode === 'duo' || w === A)) { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .12, i * .11)); burst(4); } else [392, 330, 262].forEach((f, i) => tone(f, .3, 'triangle', .1, i * .16));
 }
-function cpuCard(me){ let n; do n = any(CPU); while (n === lastFoe || n === me.name); lastFoe = n; return makeCard(n); }
-function leaveBattle(){ const a = bt.A.cd; bt = null; streak = 0; duoP1 = null; $('cut').classList.remove('on'); document.body.classList.remove('fighting'); startDraw(a.name, true); }
+function cpuCard(me){ if (bossTurn(streak)) { const l = Object.keys(BOSS).filter(k => !beat.includes(k)); return bossCard(l[0] || any(Object.keys(BOSS))); } // 아직 못 이긴 보스부터
+  let n; do n = any(CPU); while (n === lastFoe || n === me.name); lastFoe = n; return makeCard(n); }
+function leaveBattle(){ const a = bt.A.cd; stopClock(); $('tell').classList.remove('hot'); bt = null; streak = 0; duoP1 = null; $('cut').classList.remove('on', 'boss'); document.body.classList.remove('fighting'); startDraw(a.name, true); }
 $('fight').addEventListener('click', () => {
   if (duoP1) return startBattle(duoP1, cur, 'duo');
   if (friend && friend.name === cur.name) return toStart();
@@ -733,7 +768,7 @@ $('fight').addEventListener('click', () => {
 $('next').addEventListener('click', () => { const { A, B, mode } = bt; startBattle(A.cd, mode === 'cpu' ? cpuCard(A.cd) : B.cd, mode); });
 $('snacks').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !bt || !bt.over) return;
-  bag.push(b.dataset.k); [660, 880, 1100].forEach((f, i) => tone(f, .1, 'sine', .1, i * .06)); buzz(15);
+  bag.push(b.dataset.k); if (bt.down) bag.push(b.dataset.k); [660, 880, 1100].forEach((f, i) => tone(f, .1, 'sine', .1, i * .06)); buzz(15);
   const a = bt.A.cd; startBattle(a, cpuCard(a), 'cpu');
 });
 $('rCpu').addEventListener('click', () => { const a = bt.A.cd; streak = 0; startBattle(a, cpuCard(a), 'cpu'); });
@@ -741,7 +776,7 @@ $('quit').addEventListener('click', leaveBattle);
 $('rCard').addEventListener('click', leaveBattle);
 $('rShare').addEventListener('click', () => {
   const { A, B, w, line } = bt; cur = A.cd;
-  shareCard(w === A ? `⚔️ 카드 배틀 승리! ${A.cd.name}(${A.cd.R.k}) vs ${B.cd.name}(${B.cd.R.k})\n${line}\n내 카드 이길 수 있어? 👉` : bt.ended > 1 ? `🔥 ${A.cd.R.k} 카드로 컴퓨터 ${bt.ended}연승!${A.bag ? ` 🎒${A.bag}` : ''}\n몇 연승까지 갈 수 있어? 👉` : `⚔️ 내 ${A.cd.R.k} 카드 ‘${A.cd.job[1]}’에게 덤벼 봐! 👉`);
+  shareCard(w === A ? `⚔️ 카드 배틀 승리! ${A.cd.name}(${A.cd.R.k}) vs ${B.cd.name}(${B.cd.R.k})\n${line}\n내 카드 이길 수 있어? 👉` : bt.ended > 1 ? `🔥 ${A.cd.R.k} 카드로 컴퓨터 ${bt.ended}연승!${B.cd.boss ? ` 그런데 ‘${B.cd.name}’ 보스에게 막힘 😱` : ''}${A.bag ? ` 🎒${A.bag}` : ''}\n몇 연승까지 갈 수 있어? 👉` : `⚔️ 내 ${A.cd.R.k} 카드 ‘${A.cd.job[1]}’에게 덤벼 봐! 👉`);
 });
 $('rSave').addEventListener('click', () => {
   const { A, B, w, title, line } = bt, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1080;
