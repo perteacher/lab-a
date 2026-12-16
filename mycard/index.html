@@ -69,7 +69,7 @@ body.fighting h1,body.fighting .foot{display:none}
 .fr.hit{animation:hit .35s}
 @keyframes hit{20%{transform:translateX(-9px);background:#7a2230}50%{transform:translateX(8px)}80%{transform:translateX(-4px)}}
 .tell{min-height:56px;display:flex;align-items:center;justify-content:center;margin:8px 0 0;padding:8px 14px;border-radius:14px;background:#f6f3ff;color:#221c44;font-size:15px;font-weight:700;text-align:center;word-break:keep-all;max-width:440px}
-.tell.tick{position:relative;overflow:hidden}.tell.tick::after{content:'';position:absolute;left:0;bottom:0;height:7px;width:100%;background:#ff3d5a;transform-origin:left;animation:tick 5s linear forwards}@keyframes tick{to{transform:scaleX(0)}}
+.tell.tick{position:relative;overflow:hidden}.tell.tick::after{content:'';position:absolute;left:0;bottom:0;height:7px;width:100%;background:#ff3d5a;transform-origin:left;animation:tick var(--t,5s) linear forwards}@keyframes tick{to{transform:scaleX(0)}}
 .tell.hot{background:#ffd84d;box-shadow:0 0 0 3px #ff5b4d}
 .clash{width:100%;max-width:440px;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .clash .em{display:flex;align-items:center;gap:22px;font-size:48px;line-height:1.15}
@@ -106,7 +106,7 @@ body.fighting main{max-width:840px}
 @keyframes bd{0%{transform:translateX(-110%)}28%{transform:none}84%{transform:translateX(10px)}100%{transform:translateX(112%)}}
 @keyframes bdr{0%{transform:translateX(110%)}28%{transform:none}84%{transform:translateX(-10px)}100%{transform:translateX(-112%)}}
 @media (prefers-reduced-motion:reduce){#sBattle.quake,.fr.hit{animation:none}#cut .band,#cut .band.r{animation:none}}
-@media (max-height:600px) and (max-width:559px){#rBtns{gap:5px}#rBtns>button{padding:7px 4px}.snacks button{padding:5px 2px!important}.snacks button b{font-size:22px}.snacks p{margin-bottom:4px}}
+@media (max-height:600px) and (max-width:559px){.moves button{min-height:52px;padding:7px 2px}.clash .em{font-size:40px}.clash{min-height:112px}#rBtns{gap:5px}#rBtns>button{padding:7px 4px}.snacks button{padding:5px 2px!important}.snacks button b{font-size:22px}.snacks p{margin-bottom:4px}}
 /* 세로로 넉넉한 화면(긴 폰·태블릿)에선 크게 */
 @media (min-height:740px){.clash{min-height:190px}.clash .em{font-size:72px}.clash .em span{min-width:80px}.clash p{font-size:18px;min-height:52px}.moves button{min-height:74px;font-size:16px}.moves small{font-size:12.5px}}
 @media (min-height:740px) and (min-width:700px){.bhead,.fr,.tell,.clash,.moves,#sBattle .btns{max-width:620px}.tell{font-size:19px;padding:10px 22px}.clash p{font-size:21px;min-height:62px}.clash .em{font-size:84px}.fr .av{width:66px;height:74px;font-size:38px}.fr .nm{font-size:19px}.fr .ps{font-size:15px}.bar{height:17px}.moves button{min-height:84px;font-size:20px}.moves small{font-size:15px}}
@@ -519,7 +519,7 @@ const BR = { k: 'BOSS', col: '#ff6b5e', label: '보스', top: '' };
 const BOSS = {
   mon: { name: '월요일 아침', el: '얼음', job: ['⏰', '주말 파괴자'], stats: [78, 60, 62, 70, 66, 12], power: 9901, skill: '5분만 더 금지령', dmg: 4100, weak: '공휴일', pas: '3턴마다 모든 피해 1.6배', lore: '일주일에 한 번, 반드시 온다. 막아 낸 사람은 아직 없다.', say: '3턴마다 <em>서로 피해 1.6배!</em><br>그 턴은 꼭 읽어야 해요' },
   exam: { name: '기말고사', el: '번개', job: ['📝', '범위 넓히는 자'], stats: [92, 90, 98, 70, 72, 30], power: 9902, skill: '시험 범위 추가 공지', dmg: 4400, weak: '오픈북', pas: '낌새가 객관식, 하나는 진짜', lore: '“이건 안 나온다”고 한 문제만 골라서 나온다.', say: '낌새가 <em>객관식</em>으로 나와요!<br>둘 중 하나는 진짜' },
-  vac: { name: '방학 마지막 날', el: '밤', job: ['🏖️', '밀린 숙제의 왕'], stats: [66, 92, 64, 72, 64, 40], power: 9903, skill: '밀린 일기 30장', dmg: 4300, weak: '방학 하루 연장', pas: '매 턴 5초 안에 골라야 함', lore: '분명 어제 방학했는데, 벌써 와 있다.', say: '시간이 순식간에 사라져요!<br><em>5초 안에</em> 골라요' } };
+  vac: { name: '방학 마지막 날', el: '밤', job: ['🏖️', '밀린 숙제의 왕'], stats: [66, 92, 64, 72, 64, 40], power: 9903, skill: '밀린 일기 30장', dmg: 4300, weak: '방학 하루 연장', pas: '고를 시간이 8초→5초로 줄어듦', lore: '분명 어제 방학했는데, 벌써 와 있다.', say: '시간이 점점 빨리 가요!<br><em>8초, 7초, 6초… 5초</em>' } };
 function bossCard(id){ const b = BOSS[id]; return { ...b, boss: id, R: BR, ri: 4, el: EL.find(e => e[0] === b.el), art: 7 }; }
 // 기말고사의 낌새: 진짜 수 하나 + 가짜 하나를 섞어서
 function quiz(m, rand){ const o = ['q', 'h', 'g'].filter(x => x !== m), f = o[Math.floor(rand() * o.length)]; return rand() < .5 ? [m, f] : [f, m]; }
@@ -601,7 +601,9 @@ let newbie = true; try { newbie = !localStorage.getItem('mycard-fought'); } catc
 let beat = []; try { beat = (localStorage.getItem('mycard-boss') || '').split(',').filter(x => BOSS[x]); } catch(e){}
 const trophies = () => Object.keys(BOSS).map(k => beat.includes(k) ? BOSS[k].job[0] : '❔').join('');
 const bagIcons = b => { const c = {}; b.forEach(k => { if (k !== 'lens') c[k] = (c[k] || 0) + 1; }); return Object.keys(c).map(k => SNACK[k][0] + (c[k] > 1 ? '×' + c[k] : '')).join(' '); };
-const HARD = 2; // 이만큼 연승하면 낌새 옆 그림 힌트가 사라짐(몸짓만 보고 읽기)
+const HARD = 2; // 이만큼 연승하면 '뜻을 본 적 있는' 몸짓부터 그림 힌트가 사라짐(몸짓만 보고 읽기)
+let seen = []; try { seen = (localStorage.getItem('mycard-seen') || '').split(',').filter(Boolean); } catch(e){}
+function learn(g){ if (seen.includes(g)) return; seen.push(g); try { localStorage.setItem('mycard-seen', seen.join(',')); } catch(e){} }
 
 function rowHtml(f){
   const c = f.cd, col = c.R.col === 'rainbow' ? '#ff5ed1' : c.R.col;
@@ -631,7 +633,7 @@ function startBattle(a, b, mode){ // mode: cpu(연승) / friend(도전장) / duo
   $('rowA').innerHTML = rowHtml(bt.A); $('rowB').innerHTML = rowHtml(bt.B); paint();
   $('moves').hidden = false; $('rBtns').hidden = true; $('tell').hidden = false;
   $('emA').textContent = a.job[0]; $('emV').textContent = 'VS'; $('emB').textContent = b.job[0];
-  $('say').innerHTML = lens ? '🔍 돋보기 사용!<br><em>이번 판은 그림 힌트</em>가 보여요' : b.boss ? b.say : bt.hard && streak === HARD ? '이제 그림 힌트가 없어요!<br><em>몸짓만 보고</em> 읽어 봐요' : mode === 'duo' && set.a && set.b ? '🔥 1 : 1! <em>이번 판이 결승전</em><br>이기면 우승이에요' : matchup(a, b, mode); kick($('clash'), 'go');
+  $('say').innerHTML = lens ? '🔍 돋보기 사용!<br><em>이번 판은 그림 힌트</em>가 보여요' : b.boss ? b.say : bt.hard && streak === HARD ? '이제 본 적 있는 몸짓엔<br><em>그림 힌트가 없어요!</em>' : mode === 'duo' && set.a && set.b ? '🔥 1 : 1! <em>이번 판이 결승전</em><br>이기면 우승이에요' : matchup(a, b, mode); kick($('clash'), 'go');
   [392, 523, 659].forEach((f, i) => tone(f, .15, 'square', .05, i * .09));
   if (b.boss) { // 보스 등장 띠
     const me = bt; $('cut').innerHTML = `<div class="band r" style="background:linear-gradient(90deg,#3a0512,#c4203f,#3a0512)"><span>${b.job[0]}</span><div><small>👹 보스 등장!</small>${esc(b.name)}</div></div>`;
@@ -647,15 +649,16 @@ function startBattle(a, b, mode){ // mode: cpu(연승) / friend(도전장) / duo
 }
 function kick(el, c){ el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
 function stopClock(){ bt.clock.forEach(clearTimeout); bt.clock = []; $('tell').classList.remove('tick'); }
-function startClock(){ // 방학 마지막 날: 5초 안에 못 고르면 아무 수나 나감
-  const me = bt; stopClock(); kick($('tell'), 'tick');
-  [2, 3, 4].forEach(t => bt.clock.push(setTimeout(() => { if (bt === me) tone(700 + t * 80, .07, 'square', .06); }, t * 1000)));
-  bt.clock.push(setTimeout(() => { if (bt !== me || bt.lock || bt.over) return; bt.late = true; doTurn(any(['q', 'h', 'g']), bt.cpu.m); }, 5000));
+function startClock(){ // 방학 마지막 날: 8초에서 시작해 턴마다 1초씩, 5초까지 줄어듦. 못 고르면 아무 수나 나감
+  const me = bt, sec = Math.max(5, 9 - bt.turn); stopClock(); $('tell').style.setProperty('--t', sec + 's'); kick($('tell'), 'tick');
+  [sec - 3, sec - 2, sec - 1].forEach((t, i) => bt.clock.push(setTimeout(() => { if (bt === me) tone(860 + i * 80, .07, 'square', .06); }, t * 1000)));
+  bt.clock.push(setTimeout(() => { if (bt !== me || bt.lock || bt.over) return; bt.late = true; doTurn(any(['q', 'h', 'g']), bt.cpu.m); }, sec * 1000));
 }
 function nextTurn(){
   const { A, B, mode, turn } = bt; bt.lock = false; bt.pickA = null;
   $('bInfo').textContent = (mode === 'cpu' ? (streak ? `🔥 ${streak}연승 중 · ` : '') : mode === 'duo' ? (set.a && set.b ? '🔥 결승전 · ' : `3판 2승 · ${set.n}판째 · `) : '') + `${turn}턴` + (turn > 10 ? ' · 🔔 종 치기 직전! 피해 1.5배' : '');
-  if (mode !== 'duo') { bt.cpu = cpuPick(B, A, mode === 'cpu' ? streak : 1, Math.random); if (bt.guide && turn === 1) { bt.cpu.tell = bt.cpu.m; bt.cpu.honest = true; } $('tell').textContent = `👀 ${J(B.cd.name, '이', '가')} ${any(TELL[bt.cpu.tell])}…` + (bt.hard ? '' : ` (${MV[bt.cpu.tell][0]}?)`); }
+  if (mode !== 'duo') { bt.cpu = cpuPick(B, A, mode === 'cpu' ? streak : 1, Math.random); if (bt.guide && turn === 1) { bt.cpu.tell = bt.cpu.m; bt.cpu.honest = true; } const t = bt.cpu.tell, i = Math.floor(Math.random() * TELL[t].length), fresh = bt.hard && !seen.includes(t + i); bt.gest = t + i; // 저장용 이름: 수+순서
+    $('tell').textContent = `👀 ${J(B.cd.name, '이', '가')} ${TELL[t][i]}…` + (bt.hard && !fresh ? '' : ` (${fresh ? '처음! ' : ''}${MV[t][0]}?)`); }
   const heavy = bt.boss === 'mon' && turn % 3 === 0; $('tell').classList.toggle('hot', heavy);
   if (heavy) { $('tell').textContent = '⚠️ 이번 턴 피해 1.6배! ' + $('tell').textContent.slice(3); tone(98, .5, 'sawtooth', .09); buzz([40, 40, 40]); }
   if (bt.boss === 'exam') { const z = bt.quiz = quiz(bt.cpu.m, Math.random); $('tell').innerHTML = `다음 중 상대가 낼 수는?<br>① ${MV[z[0]].join(' ')} &nbsp; ② ${MV[z[1]].join(' ')}`; }
@@ -715,7 +718,8 @@ function doTurn(a, b){
     const r = playTurn(bt.A, bt.B, a, b, bt.turn, Math.random);
     const dm = [r.toB && `${esc(bt.B.cd.name)} -${r.toB}`, r.toA && `${esc(bt.A.cd.name)} -${r.toA}`, r.hA && `${esc(bt.A.cd.name)} +${r.hA}`, r.hB && `${esc(bt.B.cd.name)} +${r.hB}`].filter(Boolean).join(' · ');
     $('say').innerHTML = sayTurn(a, b, r) + (dm ? `<br>${dm}` : '');
-    $('tell').innerHTML = late ? '⏰ 시간 초과! 아무 수나 나갔다' : r.notes.length ? r.notes.map(([f, s]) => `💢 ${esc(f.cd.name)}: ${esc(s)}`).join('<br>') : bt.mode === 'duo' ? '공개!' : bt.boss === 'exam' ? `정답은 ${bt.quiz[0] === b ? '①' : '②'} ${MV[b].join(' ')}` : lied ? '😏 낌새는 속임수였다!' : '👀 낌새 그대로였다!';
+    $('tell').innerHTML = late ? '⏰ 시간 초과! 아무 수나 나갔다' : r.notes.length ? r.notes.map(([f, s]) => `💢 ${esc(f.cd.name)}: ${esc(s)}`).join('<br>') : bt.mode === 'duo' ? '공개!' : bt.boss === 'exam' ? `정답은 ${bt.quiz[0] === b ? '①' : '②'} ${MV[b].join(' ')}` : `${lied ? '😏 속임수였다!' : '👀 낌새 그대로!'}<br>“${TELL[bt.cpu.tell][bt.gest[1]]}” = ${MV[bt.cpu.tell].join(' ')}${lied ? '인 척' : ''}`;
+    if (bt.mode !== 'duo') { bt.n = (bt.n || 0) + 1; if (r.win === bt.A) bt.hit = (bt.hit || 0) + 1; if (bt.boss !== 'exam') learn(bt.gest); }
     if (r.toA) kick($('rowA'), 'hit'); if (r.toB) kick($('rowB'), 'hit');
     const big = sp.length > 0, top = Math.max(r.toA, r.toB), ko = !bt.A.hp || !bt.B.hp;
     if (r.toA) pop('rowA', '-' + r.toA, r.toA); if (r.toB) pop('rowB', '-' + r.toB, r.toB);
@@ -728,7 +732,7 @@ function doTurn(a, b){
     if (r.hA || r.hB) [523, 659, 784].forEach((f, i) => tone(f, .2, 'sine', .07, .1 + i * .08));
     paint();
     const done = !bt.A.hp || !bt.B.hp || bt.turn >= 20; bt.turn++;
-    timers.push(setTimeout(() => { if (bt === me) done ? finish() : nextTurn(); }, done ? 1400 : r.notes.length ? 1700 : 1250));
+    timers.push(setTimeout(() => { if (bt === me) done ? finish() : nextTurn(); }, done ? 1400 : r.notes.length || me.mode !== 'duo' ? 1700 : 1250));
   }, sp.length ? 1250 : 380));
 }
 function finish(){
@@ -737,7 +741,8 @@ function finish(){
   let rec = false;
   if (mode === 'cpu') { if (w === A) { streak++; if (streak > best) { best = streak; rec = streak > 1; try { localStorage.setItem('mycard-streak', best); } catch(e){} } } }
   const ended = mode === 'cpu' && w === B ? streak : 0;
-  let s = !w ? '둘 다 쓰러졌다! 무승부' : w === B && mode !== 'duo' ? (l.cd.ri < w.cd.ri ? `${B.cd.R.k} 카드는 셌다… 낌새를 다시 읽어 봐요` : w.hp <= 15 ? `아깝다! 상대 HP ${w.hp} 남았는데…` : '수를 읽혔다… 다른 수를 섞어 봐요') : w.cd.ri < l.cd.ri ? `${w.cd.R.k} 카드로 ${l.cd.R.k} 카드를 이겼다!!` : w.hp <= 15 ? `HP ${w.hp} 남기고 아슬아슬하게!` : w.hp > w.max * .7 ? '완벽한 수 읽기!' : '끝까지 잘 싸웠다!';
+  const hits = `${bt.n}턴 중 ${bt.hit || 0}턴 적중`; // 혼자 할 때만: 수 읽기 성적
+  let s = !w ? '둘 다 쓰러졌다! 무승부' : w === B && mode !== 'duo' ? (l.cd.ri < w.cd.ri ? `${B.cd.R.k} 카드는 셌다… 낌새를 다시 읽어 봐요` : w.hp <= 15 ? `아깝다! 상대 HP ${w.hp} 남았는데…` : `${hits}… 다른 수를 섞어 봐요`) : w.cd.ri < l.cd.ri ? `${w.cd.R.k} 카드로 ${l.cd.R.k} 카드를 이겼다!!` : w.hp <= 15 ? `HP ${w.hp} 남기고 아슬아슬하게!` : w.hp > w.max * .7 ? '완벽한 수 읽기!' + (mode === 'duo' ? '' : ` ${hits}`) : mode === 'duo' ? '끝까지 잘 싸웠다!' : `${hits}, 잘 싸웠다!`;
   let champ = false;
   if (mode === 'duo') { // 무승부는 세지 않고 그 판을 다시
     if (w) { w === A ? set.a++ : set.b++; set.n++; w.star = (w.star || 0) + 1; champ = w.star > 1; $(w === A ? 'rowA' : 'rowB').innerHTML = rowHtml(w); paint(); }
