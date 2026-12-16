@@ -595,6 +595,7 @@ const TELL = { q: ['발을 동동 구른다', '운동화 끈을 꽉 묶는다', 
   s: ['눈이 번쩍 빛난다', '교실 공기가 떨린다'], z: ['하품을 참고 있다', '눈꺼풀이 무겁다'] };
 const any = a => a[Math.floor(Math.random() * a.length)];
 let best = 0; try { best = +localStorage.getItem('mycard-streak') || 0; } catch(e){}
+let set = null; // 둘이서: 3판 2승 { a, b, n(몇 판째) }
 let bt = null, streak = 0, lastFoe = '', bag = [];
 let newbie = true; try { newbie = !localStorage.getItem('mycard-fought'); } catch(e){}
 let beat = []; try { beat = (localStorage.getItem('mycard-boss') || '').split(',').filter(x => BOSS[x]); } catch(e){}
@@ -604,7 +605,7 @@ const HARD = 2; // 이만큼 연승하면 낌새 옆 그림 힌트가 사라짐(
 
 function rowHtml(f){
   const c = f.cd, col = c.R.col === 'rainbow' ? '#ff5ed1' : c.R.col;
-  return `<div class="av" style="background:radial-gradient(${c.el[2]},${c.el[3]});border-color:${col}">${c.job[0]}</div><div class="inf"><div class="nm"><span>${esc(c.name)}</span><span style="color:${col}">${c.R.k}</span><span>${c.el[1]}</span><span class="hp"></span></div><div class="bar"><u></u><i></i></div><div class="bar gg"><i></i></div><div class="ps">${f.bag ? `🎒${f.bag} · ` : ''}${f.plus ? `❤️ HP +${f.plus} · ` : ''}✨ ${f.fxt}</div></div>`;
+  return `<div class="av" style="background:radial-gradient(${c.el[2]},${c.el[3]});border-color:${col}">${c.job[0]}</div><div class="inf"><div class="nm"><span>${esc(c.name)}</span><span style="color:${col}">${c.R.k}</span><span>${c.el[1]}</span>${f.star ? `<span>${'⭐'.repeat(f.star)}</span>` : ''}<span class="hp"></span></div><div class="bar"><u></u><i></i></div><div class="bar gg"><i></i></div><div class="ps">${f.bag ? `🎒${f.bag} · ` : ''}${f.plus ? `❤️ HP +${f.plus} · ` : ''}✨ ${f.fxt}</div></div>`;
 }
 function paint(){
   for (const [id, f] of [['rowA', bt.A], ['rowB', bt.B]]) {
@@ -625,12 +626,12 @@ function startBattle(a, b, mode){ // mode: cpu(연승) / friend(도전장) / duo
   if (mode !== 'cpu' || !streak) bag = [];
   const lens = bag[bag.length - 1] === 'lens';
   bt = { A: feed(fighter(a), bag), B: fighter(b), mode, turn: 1, lock: false, pickA: null, over: false, hard: mode === 'cpu' && streak >= HARD && !lens, boss: b.boss, clock: [], guide: newbie && mode !== 'duo' };
-  bt.A.bag = bagIcons(bag); if (mode === 'cpu') { bt.B.hp = bt.B.max += streak * FOEHP; bt.B.plus = streak * FOEHP; } $('cut').classList.remove('on');
+  bt.A.bag = bagIcons(bag); if (mode === 'cpu') { bt.B.hp = bt.B.max += streak * FOEHP; bt.B.plus = streak * FOEHP; } if (mode === 'duo') { if (!set || Math.max(set.a, set.b) > 1) set = { a: 0, b: 0, n: 1 }; bt.A.star = set.a; bt.B.star = set.b; } $('cut').classList.remove('on');
   document.body.classList.add('fighting'); show('sBattle'); scrollTo(0, 0);
   $('rowA').innerHTML = rowHtml(bt.A); $('rowB').innerHTML = rowHtml(bt.B); paint();
   $('moves').hidden = false; $('rBtns').hidden = true; $('tell').hidden = false;
   $('emA').textContent = a.job[0]; $('emV').textContent = 'VS'; $('emB').textContent = b.job[0];
-  $('say').innerHTML = lens ? '🔍 돋보기 사용!<br><em>이번 판은 그림 힌트</em>가 보여요' : b.boss ? b.say : bt.hard && streak === HARD ? '이제 그림 힌트가 없어요!<br><em>몸짓만 보고</em> 읽어 봐요' : matchup(a, b, mode); kick($('clash'), 'go');
+  $('say').innerHTML = lens ? '🔍 돋보기 사용!<br><em>이번 판은 그림 힌트</em>가 보여요' : b.boss ? b.say : bt.hard && streak === HARD ? '이제 그림 힌트가 없어요!<br><em>몸짓만 보고</em> 읽어 봐요' : mode === 'duo' && set.a && set.b ? '🔥 1 : 1! <em>이번 판이 결승전</em><br>이기면 우승이에요' : matchup(a, b, mode); kick($('clash'), 'go');
   [392, 523, 659].forEach((f, i) => tone(f, .15, 'square', .05, i * .09));
   if (b.boss) { // 보스 등장 띠
     const me = bt; $('cut').innerHTML = `<div class="band r" style="background:linear-gradient(90deg,#3a0512,#c4203f,#3a0512)"><span>${b.job[0]}</span><div><small>👹 보스 등장!</small>${esc(b.name)}</div></div>`;
@@ -653,7 +654,7 @@ function startClock(){ // 방학 마지막 날: 5초 안에 못 고르면 아무
 }
 function nextTurn(){
   const { A, B, mode, turn } = bt; bt.lock = false; bt.pickA = null;
-  $('bInfo').textContent = (mode === 'cpu' ? (streak ? `🔥 ${streak}연승 중 · ` : '') : '') + `${turn}턴` + (turn > 10 ? ' · 🔔 종 치기 직전! 피해 1.5배' : '');
+  $('bInfo').textContent = (mode === 'cpu' ? (streak ? `🔥 ${streak}연승 중 · ` : '') : mode === 'duo' ? (set.a && set.b ? '🔥 결승전 · ' : `3판 2승 · ${set.n}판째 · `) : '') + `${turn}턴` + (turn > 10 ? ' · 🔔 종 치기 직전! 피해 1.5배' : '');
   if (mode !== 'duo') { bt.cpu = cpuPick(B, A, mode === 'cpu' ? streak : 1, Math.random); if (bt.guide && turn === 1) { bt.cpu.tell = bt.cpu.m; bt.cpu.honest = true; } $('tell').textContent = `👀 ${J(B.cd.name, '이', '가')} ${any(TELL[bt.cpu.tell])}…` + (bt.hard ? '' : ` (${MV[bt.cpu.tell][0]}?)`); }
   const heavy = bt.boss === 'mon' && turn % 3 === 0; $('tell').classList.toggle('hot', heavy);
   if (heavy) { $('tell').textContent = '⚠️ 이번 턴 피해 1.6배! ' + $('tell').textContent.slice(3); tone(98, .5, 'sawtooth', .09); buzz([40, 40, 40]); }
@@ -737,18 +738,23 @@ function finish(){
   if (mode === 'cpu') { if (w === A) { streak++; if (streak > best) { best = streak; rec = streak > 1; try { localStorage.setItem('mycard-streak', best); } catch(e){} } } }
   const ended = mode === 'cpu' && w === B ? streak : 0;
   let s = !w ? '둘 다 쓰러졌다! 무승부' : w === B && mode !== 'duo' ? (l.cd.ri < w.cd.ri ? `${B.cd.R.k} 카드는 셌다… 낌새를 다시 읽어 봐요` : w.hp <= 15 ? `아깝다! 상대 HP ${w.hp} 남았는데…` : '수를 읽혔다… 다른 수를 섞어 봐요') : w.cd.ri < l.cd.ri ? `${w.cd.R.k} 카드로 ${l.cd.R.k} 카드를 이겼다!!` : w.hp <= 15 ? `HP ${w.hp} 남기고 아슬아슬하게!` : w.hp > w.max * .7 ? '완벽한 수 읽기!' : '끝까지 잘 싸웠다!';
+  let champ = false;
+  if (mode === 'duo') { // 무승부는 세지 않고 그 판을 다시
+    if (w) { w === A ? set.a++ : set.b++; set.n++; w.star = (w.star || 0) + 1; champ = w.star > 1; $(w === A ? 'rowA' : 'rowB').innerHTML = rowHtml(w); paint(); }
+    s = champ ? (l.star ? '2 : 1, 끝까지 간 승부!' : '2 : 0 완승!') : !w ? '이번 판은 다시!' : s + (l.star ? ' · 1 : 1 동점!' : ' · 한 판 더 이기면 우승');
+  }
   const boss = B.cd.boss, down = boss && w === A;
   if (down) { s = `${J(B.cd.name, '을', '를')} 이겨 냈다!`; if (!beat.includes(boss)) { beat.push(boss); try { localStorage.setItem('mycard-boss', beat.join(',')); } catch(e){} } }
   else if (boss && w === B) s = `역시 ${J(B.cd.name, '은', '는')} 강했다` + (B.hp <= 15 ? ` (HP ${B.hp} 남음!)` : '');
   if (w === A && mode === 'cpu' && streak > 1) s += ` · 🔥 ${streak}연승` + (rec ? ' 신기록' : '');
   if (ended) s += ` · ${ended}연승에서 멈춤(최고 ${best})`;
   bt.line = s; if (mode === 'cpu' && w === B) streak = 0;
-  bt.title = !w ? '🤝 무승부!' : mode === 'duo' ? `🏆 ${w.cd.name} 승리!` : down ? '👑 보스 격파!' : w === A ? '🏆 이겼다!' : '😭 졌다…';
+  bt.title = !w ? '🤝 무승부!' : champ ? `👑 ${w.cd.name} 우승!` : mode === 'duo' ? `🏆 ${w.cd.name} 승리!` : down ? '👑 보스 격파!' : w === A ? '🏆 이겼다!' : '😭 졌다…';
   $('emA').textContent = A.cd.job[0]; $('emB').textContent = B.cd.job[0]; $('emV').textContent = !w ? '=' : w === A ? '👑◀' : '▶👑';
   $('say').innerHTML = `<em style="font-size:22px">${esc(bt.title)}</em><br>${esc(s)}`;
   $('tell').hidden = true; $('moves').hidden = true; $('rBtns').hidden = false;
   $('bInfo').textContent = mode === 'cpu' && best ? `최고 ${best}연승` + (best > 2 ? ` · 보스 ${trophies()}` : '') : '';
-  $('next').textContent = mode !== 'cpu' ? '🔁 한 판 더!' : w === A ? '다음 상대 ▶' : '🔁 새 상대에게 도전';
+  $('next').textContent = mode === 'duo' ? (champ ? '🔁 다시 3판 2승!' : set.a && set.b ? '🔥 결승전 시작!' : `${set.n}판째 시작 ▶`) : mode !== 'cpu' ? '🔁 한 판 더!' : w === A ? '다음 상대 ▶' : '🔁 새 상대에게 도전';
   const eat = mode === 'cpu' && w === A; $('next').hidden = eat; $('snacks').hidden = !eat; bt.ended = ended; bt.down = down;
   $('snacks').querySelector('p').textContent = down ? '👑 보스 격파 보상! 이번 간식은 효과 2배' : bossTurn(streak) ? '👹 다음은 보스! 간식 챙기고 가요' : '🎒 간식 하나 챙겨서 다음 상대로!';
   if (eat) $('snacks').querySelector('div').innerHTML = rollSnacks(Math.random, streak >= HARD && !down && !bossTurn(streak)).map(k => `<button data-k="${k}"><b>${SNACK[k][0]}</b>${SNACK[k][1]}<small>${SNACK[k][2]}</small></button>`).join('');
@@ -758,7 +764,7 @@ function finish(){
 }
 function cpuCard(me){ if (bossTurn(streak)) { const l = Object.keys(BOSS).filter(k => !beat.includes(k)); return bossCard(l[0] || any(Object.keys(BOSS))); } // 아직 못 이긴 보스부터
   let n; do n = any(CPU); while (n === lastFoe || n === me.name); lastFoe = n; return makeCard(n); }
-function leaveBattle(){ const a = bt.A.cd; stopClock(); $('tell').classList.remove('hot'); bt = null; streak = 0; duoP1 = null; $('cut').classList.remove('on', 'boss'); document.body.classList.remove('fighting'); startDraw(a.name, true); }
+function leaveBattle(){ const a = bt.A.cd; stopClock(); $('tell').classList.remove('hot'); bt = null; streak = 0; set = null; duoP1 = null; $('cut').classList.remove('on', 'boss'); document.body.classList.remove('fighting'); startDraw(a.name, true); }
 $('fight').addEventListener('click', () => {
   if (duoP1) return startBattle(duoP1, cur, 'duo');
   if (friend && friend.name === cur.name) return toStart();
