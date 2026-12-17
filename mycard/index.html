@@ -123,6 +123,8 @@ body.fighting main{max-width:840px}
 .duel .dc canvas{width:100%;height:100%;display:block;border-radius:inherit}
 .duel .me{rotate:4deg;width:var(--dw);height:calc(var(--dw)*1.5);padding:0;border-radius:10px;border:4px dashed var(--accent);background:#2b2370;color:#e8e2ff;font-size:52px;font-weight:900;animation:bob 2.2s ease-in-out infinite}
 .duel .me small{display:block;font-size:14px;font-weight:800;color:var(--accent);margin-top:2px}
+.duel .me.card{border:0;background:none;animation:none;box-shadow:0 0 22px 3px var(--glow)}.duel .me canvas{width:100%;height:100%;display:block;border-radius:inherit}
+#rematch{width:100%;max-width:400px;margin:0 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.or{margin:0 0 4px;font-size:13px;color:var(--dim)}
 .duel i{font-style:normal;font-weight:900;font-size:24px;color:var(--accent)}
 @keyframes dIn{from{transform:translateX(-120px) scale(.6);opacity:0}}
 #sStart{--dw:clamp(104px,min(36vw,24vh),190px)}
@@ -151,6 +153,8 @@ body.fighting main{max-width:840px}
   <section class="screen on" id="sStart">
     <p class="sub" id="startSub">이름을 넣으면 <b>나만의 카드</b>가 나와요.<br>뽑은 카드로 <b>상대 수를 읽고</b> 싸워 봐요!</p>
     <div class="duel" id="duel" hidden><button class="dc" id="seeF" type="button"><canvas id="fCard" width="720" height="1080"></canvas></button><i>VS</i><button class="me" id="duelMe" type="button">?<small>내 카드</small></button></div>
+    <button id="rematch" type="button" hidden></button>
+    <p class="or" id="orTxt" hidden>다른 이름으로 싸우기</p>
     <form id="form" autocomplete="off">
       <input id="name" maxlength="10" placeholder="이름이나 별명" enterkeyhint="go" aria-label="이름">
       <button id="go" type="submit">뽑기</button>
@@ -202,7 +206,7 @@ body.fighting main{max-width:840px}
     </div>
   </section>
 
-  <p class="foot">이름으로 만든 장난 카드예요. 재미로만! 이름은 이 기기 안에서만 쓰여요.<br><a href="../">← lab-a 다른 앱</a></p>
+  <p class="foot">이름으로 만든 장난 카드예요. 재미로만! 이름은 서버에 저장하지 않고, 도전장·답장을 보낼 때만 링크에 담겨요.<br><a href="../">← lab-a 다른 앱</a></p>
 </main>
 <div id="cut" aria-hidden="true"></div>
 <div class="sheet" id="sheet"><img id="sheetImg" alt="내 이름 카드 이미지"><p>👆 이미지를 길게 눌러 저장하세요</p><button class="ghost" id="sheetClose">닫기</button></div>
@@ -339,7 +343,7 @@ function drawCard(c, cd, forSave){
   // 필살기 칸
   g.fillStyle = '#00000055'; rr(g, 40, 776, W - 80, 156, 20); g.fill();
   g.textAlign = 'left'; g.fillStyle = '#ffd84d'; g.font = `900 30px ${F}`; g.fillText('필살기', 64, 808);
-  g.fillStyle = '#fff'; fitText(g, cd.skill, 420, 30, 800); g.fillText(cd.skill, 180, 808);
+  g.fillStyle = '#fff'; fitText(g, cd.skill, 336, 30, 800); g.fillText(cd.skill, 180, 808);
   g.textAlign = 'right'; g.fillStyle = '#ff9d7a'; g.font = `800 26px ${F}`; g.fillText(`피해 ${cd.dmg.toLocaleString()}`, W - 62, 808);
   g.textAlign = 'left'; g.font = `600 25px ${F}`;
   g.fillStyle = '#9fe8b0'; fitText(g, `✨ 특성: ${cd.pas}`, W - 130, 25, 600); g.fillText(`✨ 특성: ${cd.pas}`, 64, 852);
@@ -403,7 +407,7 @@ function sizeStage(){
   const byW = Math.min(innerWidth - 48, 380), byH = (innerHeight - 345 - (friend ? 55 : 0)) / 1.5;
   document.documentElement.style.setProperty('--cw', Math.max(innerWidth < 360 ? 140 : 168, Math.floor(Math.min(byW, byH))) + 'px');
 }
-let cur = null, friend = null, duoP1 = null, phase = 'idle', timers = [];
+let cur = null, friend = null, rev = null, tally = null, /* rev: 답장 링크로 받은 내 카드와 지난 결과, tally: 친구와 통산 전적 */ duoP1 = null, phase = 'idle', timers = [];
 addEventListener('resize', sizeStage); sizeStage();
 const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); };
 const glowOf = ri => ['#ffffff66', '#5fb4ffaa', '#c07bffcc', '#ffcf3aee', '#ff5ed1ff'][ri];
@@ -460,7 +464,8 @@ $('again').addEventListener('click', () => {
 function toStart(){
   show('sStart'); $('name').value = '';
   const inv = !!friend && !duoP1; $('duel').hidden = !inv; $('peek').hidden = inv;
-  $('startSub').innerHTML = duoP1 ? `👥 <b>${esc(duoP1.name)}</b>의 상대는 누구?<br>두 번째 선수 이름을 넣어 주세요` : inv ? `💌 <b>${esc(friend.name)}</b>의 도전장이 왔어요!<br>내 이름을 넣고 카드를 뽑아 <b>이겨 봐요</b>` : START_SUB;
+  const rv = inv && rev; $('rematch').hidden = $('orTxt').hidden = !rv;
+  $('startSub').innerHTML = rv ? rev.msg : duoP1 ? `👥 <b>${esc(duoP1.name)}</b>의 상대는 누구?<br>두 번째 선수 이름을 넣어 주세요` : inv ? `💌 <b>${esc(friend.name)}</b>의 도전장이 왔어요!<br>내 이름을 넣고 카드를 뽑아 <b>이겨 봐요</b>` : START_SUB;
   $('p2cancel').hidden = !duoP1;
   if (matchMedia('(pointer:fine)').matches) $('name').focus();
 }
@@ -475,6 +480,17 @@ $('p2cancel').addEventListener('click', () => { const c = duoP1; duoP1 = null; s
     friend = makeCard(n); sizeStage();
     drawCard($('fCard'), friend, false); $('seeF').style.setProperty('--glow', glowOf(friend.ri)); $('seeF').setAttribute('aria-label', friend.name + ' 카드 크게 보기');
     $('seeF').onclick = () => startDraw(friend.name, true); $('duelMe').onclick = () => $('name').focus();
+    const q = new URLSearchParams(location.search), v = norm(q.get('v') || '').slice(0, 10), res = q.get('r'); // 답장 링크: 내 카드(v)와 지난 결과(r)·전적(s)이 같이 옴
+    if (v && v !== n && !isBad(v) && 'wld'.includes(res || '-')) {
+      const s = /^(\d{1,2})-(\d{1,2})$/.exec(q.get('s') || '') || [0, 0, 0], N = `<b>${esc(n)}</b>`, sc = +s[1] + +s[2] > 1 ? `전적 <b>${esc(v)} ${s[2]} : ${s[1]} ${esc(n)}</b>` : '';
+      rev = { card: makeCard(v), msg: (res === 'w' ? `😤 ${N}에게 <b>졌어요!</b> 답장이 왔어요` : res === 'l' ? `🏆 ${N}에게 <b>이겼어요!</b> 다시 붙재요` : `🤝 <b>${esc(J(n, '과', '와'))}</b> <b>비겼어요!</b> 결판내재요`) + '<br>' + (sc || '친구 카드는 그대로! 이번엔 읽을 수 있을까?') };
+      tally = { a: v, b: n, w: +s[2], l: +s[1] };
+      const c = document.createElement('canvas'); c.width = 720; c.height = 1080; drawCard(c, rev.card, false);
+      $('duelMe').replaceChildren(c); $('duelMe').classList.add('card'); $('duelMe').style.setProperty('--glow', glowOf(rev.card.ri)); $('duelMe').setAttribute('aria-label', v + ' 카드 크게 보기');
+      $('duelMe').onclick = () => startDraw(v, true);
+      $('rematch').textContent = res === 'w' ? '🔥 내 카드로 바로 복수전!' : '⚔️ 내 카드로 바로 한 판 더!';
+      $('rematch').onclick = () => { au(); cur = rev.card; startBattle(cur, friend, 'friend'); };
+    }
     toStart(); return;
   }
   if (matchMedia('(pointer:fine)').matches) $('name').focus();
@@ -499,8 +515,8 @@ function exportImg(c, fname){
 }
 $('sheetClose').addEventListener('click', () => $('sheet').classList.remove('on'));
 $('share').addEventListener('click', () => shareCard());
-async function shareCard(extra){
-  const url = location.origin + location.pathname + '?n=' + encodeURIComponent(cur.name);
+async function shareCard(extra, more = ''){
+  const url = location.origin + location.pathname + '?n=' + encodeURIComponent(cur.name) + more;
   const text = extra || `🃏 내 카드 뽑음! ${cur.R.k} ${cur.job[1]} · 전투력 ${cur.power.toLocaleString()}\n필살기: ${cur.skill}\n내 카드 이길 수 있어? 배틀 신청 👉`;
   try { if (navigator.share) { await navigator.share({ title: '내 이름 카드 배틀', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('링크를 복사했어요'); } catch(e){ prompt('이 링크를 복사해서 보내세요', url); }
@@ -751,6 +767,10 @@ function finish(){
   const w = d > 0 ? A : d < 0 ? B : null, l = w === A ? B : A; bt.w = w;
   let rec = false;
   if (mode === 'cpu') { if (w === A) { streak++; if (streak > best) { best = streak; rec = streak > 1; try { localStorage.setItem('mycard-streak', best); } catch(e){} } } }
+  if (mode === 'friend') { // 친구와 통산 전적(답장 링크에 실려 오감). 무승부는 안 셈
+    if (!tally || tally.a !== A.cd.name || tally.b !== B.cd.name) tally = { a: A.cd.name, b: B.cd.name, w: 0, l: 0 };
+    if (w) w === A ? tally.w = Math.min(99, tally.w + 1) : tally.l = Math.min(99, tally.l + 1);
+  }
   const ended = mode === 'cpu' && w === B ? streak : 0;
   const hits = `${bt.n}턴 중 ${bt.hit || 0}턴 적중`; // 혼자 할 때만: 수 읽기 성적
   let s = !w ? '둘 다 쓰러졌다! 무승부' : w === B && mode !== 'duo' ? (l.cd.ri < w.cd.ri ? `${B.cd.R.k} 카드는 셌다… 낌새를 다시 읽어 봐요` : w.hp <= 15 ? `아깝다! 상대 HP ${w.hp} 남았는데…` : `${hits}… 다른 수를 섞어 봐요`) : w.cd.ri < l.cd.ri ? `${w.cd.R.k} 카드로 ${l.cd.R.k} 카드를 이겼다!!` : w.hp <= 15 ? `HP ${w.hp} 남기고 아슬아슬하게!` : w.hp > w.max * .7 ? '완벽한 수 읽기!' + (mode === 'duo' ? '' : ` ${hits}`) : mode === 'duo' ? '끝까지 잘 싸웠다!' : `${hits}, 잘 싸웠다!`;
@@ -769,7 +789,7 @@ function finish(){
   $('emA').textContent = A.cd.job[0]; $('emB').textContent = B.cd.job[0]; $('emV').textContent = !w ? '=' : w === A ? '👑◀' : '▶👑';
   $('say').innerHTML = `<em style="font-size:22px">${esc(bt.title)}</em><br>${esc(s)}`;
   $('tell').hidden = true; $('moves').hidden = true; $('rBtns').hidden = false;
-  $('bInfo').textContent = mode === 'cpu' && best ? `최고 ${best}연승` + (best > 2 ? ` · 보스 ${trophies()}` : '') : '';
+  $('bInfo').textContent = mode === 'cpu' && best ? `최고 ${best}연승` + (best > 2 ? ` · 보스 ${trophies()}` : '') : mode === 'friend' ? score() : '';
   $('next').textContent = mode === 'duo' ? (champ ? '🔁 다시 3판 2승!' : set.a && set.b ? '🔥 결승전 시작!' : `${set.n}판째 시작 ▶`) : mode !== 'cpu' ? '🔁 한 판 더!' : w === A ? '다음 상대 ▶' : '🔁 새 상대에게 도전';
   const eat = mode === 'cpu' && w === A; $('next').hidden = eat; $('snacks').hidden = !eat; bt.ended = ended; bt.down = down;
   $('snacks').querySelector('p').textContent = down ? '👑 보스 격파 보상! 이번 간식은 효과 2배' : bossTurn(streak) ? '👹 다음은 보스! 간식 챙기고 가요' : '🎒 간식 하나 챙겨서 다음 상대로!';
@@ -778,6 +798,7 @@ function finish(){
   $('rShare').hidden = mode === 'duo'; $('rShare').textContent = mode === 'friend' ? '💌 답장 보내기' : '🔗 친구에게 도전장'; $('rSave').classList.toggle('wide', mode === 'duo');
   if (w && (mode === 'duo' || w === A)) { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .12, i * .11)); burst(4); } else [392, 330, 262].forEach((f, i) => tone(f, .3, 'triangle', .1, i * .16));
 }
+const score = () => tally.w + tally.l > 1 ? `전적 ${tally.a} ${tally.w} : ${tally.l} ${tally.b}` : ''; // 두 판째부터
 function cpuCard(me){ if (bossTurn(streak)) { const l = Object.keys(BOSS).filter(k => !beat.includes(k)); return bossCard(l[0] || any(Object.keys(BOSS))); } // 아직 못 이긴 보스부터
   let n; do n = any(CPU); while (n === lastFoe || n === me.name); lastFoe = n; return makeCard(n); }
 function leaveBattle(){ const a = bt.A.cd; stopClock(); $('tell').classList.remove('hot'); bt = null; streak = 0; set = null; duoP1 = null; $('cut').classList.remove('on', 'boss'); document.body.classList.remove('fighting'); startDraw(a.name, true); }
@@ -798,11 +819,11 @@ $('quit').addEventListener('click', leaveBattle);
 $('rCard').addEventListener('click', leaveBattle);
 $('rShare').addEventListener('click', () => {
   const { A, B, w, line } = bt; cur = A.cd;
-  if (bt.mode === 'friend') return shareCard(`💌 ${B.cd.name}의 도전장에 답장!\n${!w ? `${A.cd.name}(${A.cd.R.k})와 무승부 🤝\n이번엔 네 차례, 결판내자 👉` : w === A ? `${A.cd.name}(${A.cd.R.k}) 승리 🏆 ${line}\n억울하면 복수전 👉` : `${A.cd.name}(${A.cd.R.k}) 패배 😭\n내 카드랑 한 번 더 붙어 👉`}`);
+  if (bt.mode === 'friend') { const sc = score() && `\n📊 ${score()}`; return shareCard(`💌 ${B.cd.name}의 도전장에 답장!\n${!w ? `${A.cd.name}(${A.cd.R.k})와 무승부 🤝${sc}\n이번엔 네 차례, 결판내자 👉` : w === A ? `${A.cd.name}(${A.cd.R.k}) 승리 🏆 ${line}${sc}\n억울하면 복수전 👉` : `${A.cd.name}(${A.cd.R.k}) 패배 😭${sc}\n내 카드랑 한 번 더 붙어 👉`}`, `&v=${encodeURIComponent(B.cd.name)}&r=${!w ? 'd' : w === A ? 'w' : 'l'}&s=${tally.w}-${tally.l}`); }
   shareCard(w === A ? `⚔️ 카드 배틀 승리! ${A.cd.name}(${A.cd.R.k}) vs ${B.cd.name}(${B.cd.R.k})\n${line}\n내 카드 이길 수 있어? 👉` : bt.ended > 1 ? `🔥 ${A.cd.R.k} 카드로 컴퓨터 ${bt.ended}연승!${B.cd.boss ? ` 그런데 ‘${B.cd.name}’ 보스에게 막힘 😱` : ''}${A.bag ? ` 🎒${A.bag}` : ''}\n몇 연승까지 갈 수 있어? 👉` : `⚔️ 내 ${A.cd.R.k} 카드 ‘${A.cd.job[1]}’에게 덤벼 봐! 👉`);
 });
 $('rSave').addEventListener('click', () => {
-  const { A, B, w, title, line } = bt, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1080;
+  const { A, B, w, title } = bt, line = bt.line + (bt.mode === 'friend' && score() ? ` · ${score()}` : ''), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1080;
   const bg = g.createLinearGradient(0, 0, 0, 1080); bg.addColorStop(0, '#3a2c8a'); bg.addColorStop(1, '#14112a'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1080);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd84d'; fitText(g, title, 980, 76, 900); g.fillText(title, 540, 84);
   g.fillStyle = '#fff'; fitText(g, line, 980, 38, 700); g.fillText(line, 540, 160);
