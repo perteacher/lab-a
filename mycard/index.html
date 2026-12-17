@@ -16,7 +16,6 @@ h1{font-size:26px;margin:6px 0 4px;letter-spacing:-.5px;text-align:center}
 .sub{color:var(--dim);font-size:15px;margin:0 0 14px;text-align:center;line-height:1.5;word-break:keep-all}
 .screen{display:none;width:100%;flex-direction:column;align-items:center}
 .screen.on{display:flex}
-.friend{background:#2d2660;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:15px;margin-bottom:10px;text-align:center;word-break:keep-all}
 form{display:flex;gap:8px;width:100%;max-width:400px;margin:4px 0 14px}
 input{flex:1;min-width:0;font-size:20px;padding:14px 14px;border-radius:14px;border:2px solid var(--line);background:#0e0c20;color:var(--fg);outline:none;font-family:inherit}
 input:focus{border-color:var(--accent)}
@@ -107,6 +106,7 @@ body.fighting main{max-width:840px}
 @keyframes bdr{0%{transform:translateX(110%)}28%{transform:none}84%{transform:translateX(-10px)}100%{transform:translateX(-112%)}}
 @media (prefers-reduced-motion:reduce){#sBattle.quake,.fr.hit{animation:none}#cut .band,#cut .band.r{animation:none}}
 @media (max-height:600px) and (max-width:559px){.moves button{min-height:52px;padding:7px 2px}.clash .em{font-size:40px}.clash{min-height:112px}#rBtns{gap:5px}#rBtns>button{padding:7px 4px}.snacks button{padding:5px 2px!important}.snacks button b{font-size:22px}.snacks p{margin-bottom:4px}}
+@media (max-height:600px) and (max-width:350px){.clash p{font-size:13.5px;line-height:1.3;min-height:36px;margin:2px 0}.clash{min-height:96px}.clash .em{font-size:34px}.fr{padding:5px 8px}.tell{margin-top:5px;padding:5px 10px;font-size:14px;min-height:50px}.moves{margin-top:5px;gap:6px}.bhead{margin-bottom:5px}#sBattle{margin-top:-8px}}
 /* 세로로 넉넉한 화면(긴 폰·태블릿)에선 크게 */
 @media (min-height:740px){.clash{min-height:190px}.clash .em{font-size:72px}.clash .em span{min-width:80px}.clash p{font-size:18px;min-height:52px}.moves button{min-height:74px;font-size:16px}.moves small{font-size:12.5px}}
 @media (min-height:740px) and (min-width:700px){.bhead,.fr,.tell,.clash,.moves,#sBattle .btns{max-width:620px}.tell{font-size:19px;padding:10px 22px}.clash p{font-size:21px;min-height:62px}.clash .em{font-size:84px}.fr .av{width:66px;height:74px;font-size:38px}.fr .nm{font-size:19px}.fr .ps{font-size:15px}.bar{height:17px}.moves button{min-height:84px;font-size:20px}.moves small{font-size:15px}}
@@ -118,6 +118,16 @@ body.fighting main{max-width:840px}
 .pc1{left:10px;rotate:-12deg;box-shadow:0 0 18px 2px #5fb4ffaa;animation-delay:-.4s}
 .pc3{right:10px;rotate:12deg;box-shadow:0 0 18px 2px #c07bffcc;animation-delay:-1.1s}
 .pc2{left:60px;z-index:1;top:0;box-shadow:0 0 26px 6px #ffcf3aee}
+.duel{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 12px}
+.duel>*{flex:none}.duel .dc{padding:0;background:none;border-radius:10px;rotate:-4deg;width:var(--dw);height:calc(var(--dw)*1.5);box-shadow:0 0 22px 3px var(--glow);animation:dIn .55s cubic-bezier(.2,1.5,.4,1) both}
+.duel .dc canvas{width:100%;height:100%;display:block;border-radius:inherit}
+.duel .me{rotate:4deg;width:var(--dw);height:calc(var(--dw)*1.5);padding:0;border-radius:10px;border:4px dashed var(--accent);background:#2b2370;color:#e8e2ff;font-size:52px;font-weight:900;animation:bob 2.2s ease-in-out infinite}
+.duel .me small{display:block;font-size:14px;font-weight:800;color:var(--accent);margin-top:2px}
+.duel i{font-style:normal;font-weight:900;font-size:24px;color:var(--accent)}
+@keyframes dIn{from{transform:translateX(-120px) scale(.6);opacity:0}}
+#sStart{--dw:clamp(104px,min(36vw,24vh),190px)}
+@media (max-height:430px) and (min-width:560px){#sStart{--dw:84px}.duel .me{font-size:36px}}
+@media (prefers-reduced-motion:reduce){.duel .dc,.duel .me{animation:none}}
 .odds{font-size:13px;color:var(--dim);text-align:center;word-break:keep-all;line-height:1.6;margin:4px 0 0}
 .rb{background:linear-gradient(90deg,#ff5e7e,#ffe94d,#5fe08a,#4dc3ff,#9d7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .foot{word-break:keep-all;color:#6f6a99;font-size:12px;margin-top:auto;padding-top:16px;text-align:center;line-height:1.6}
@@ -140,7 +150,7 @@ body.fighting main{max-width:840px}
 
   <section class="screen on" id="sStart">
     <p class="sub" id="startSub">이름을 넣으면 <b>나만의 카드</b>가 나와요.<br>뽑은 카드로 <b>상대 수를 읽고</b> 싸워 봐요!</p>
-    <div class="friend" id="friendBox" hidden></div>
+    <div class="duel" id="duel" hidden><button class="dc" id="seeF" type="button"><canvas id="fCard" width="720" height="1080"></canvas></button><i>VS</i><button class="me" id="duelMe" type="button">?<small>내 카드</small></button></div>
     <form id="form" autocomplete="off">
       <input id="name" maxlength="10" placeholder="이름이나 별명" enterkeyhint="go" aria-label="이름">
       <button id="go" type="submit">뽑기</button>
@@ -422,7 +432,7 @@ function reveal(silent){
   if (!silent) { sFlip(); setTimeout(() => { sReveal(cur.ri); burst(cur.ri); buzz(cur.ri >= 3 ? [40, 60, 40, 60, 120] : 30); }, 380); }
   // 친구 카드와 비교(친구 링크로 들어와 내 카드를 뽑았을 때)
   if (friend && friend.name !== cur.name) {
-    $('vs').innerHTML = `⚔️ <b>${esc(friend.name)}</b>(${friend.R.k})의 도전장! 배틀로 겨뤄요`;
+    $('vs').innerHTML = `⚔️ <b>${esc(friend.name)}</b>(${friend.R.k})의 도전장!`;
     $('vs').hidden = false;
   }
   $('fight').textContent = duoP1 ? `⚔️ ${duoP1.name} vs ${cur.name} 시작!` : friend && friend.name !== cur.name ? `⚔️ ${friend.name}에게 도전!` : friend ? '✏️ 내 카드 뽑으러 가기' : '⚔️ 이 카드로 배틀!';
@@ -448,8 +458,9 @@ $('again').addEventListener('click', () => {
   toStart();
 });
 function toStart(){
-  show('sStart'); $('name').value = ''; $('friendBox').hidden = !friend || !!duoP1;
-  $('startSub').innerHTML = duoP1 ? `👥 <b>${esc(duoP1.name)}</b>의 상대는 누구?<br>두 번째 선수 이름을 넣어 주세요` : START_SUB;
+  show('sStart'); $('name').value = '';
+  const inv = !!friend && !duoP1; $('duel').hidden = !inv; $('peek').hidden = inv;
+  $('startSub').innerHTML = duoP1 ? `👥 <b>${esc(duoP1.name)}</b>의 상대는 누구?<br>두 번째 선수 이름을 넣어 주세요` : inv ? `💌 <b>${esc(friend.name)}</b>의 도전장이 왔어요!<br>내 이름을 넣고 카드를 뽑아 <b>이겨 봐요</b>` : START_SUB;
   $('p2cancel').hidden = !duoP1;
   if (matchMedia('(pointer:fine)').matches) $('name').focus();
 }
@@ -462,9 +473,9 @@ $('p2cancel').addEventListener('click', () => { const c = duoP1; duoP1 = null; s
   const n = norm(new URLSearchParams(location.search).get('n') || '').slice(0, 10);
   if (n && !isBad(n)) {
     friend = makeCard(n); sizeStage();
-    $('friendBox').innerHTML = `🃏 <b>${esc(n)}</b>의 카드: ${friend.R.k} · 전투력 ${friend.power.toLocaleString()}<br>내 이름을 넣고 배틀로 이겨 봐요! <button class="ghost" id="seeF" type="button" style="font-size:14px;padding:6px 10px;margin-top:6px">👀 친구 카드 보기</button>`;
-    $('seeF').onclick = () => startDraw(friend.name, true);
-    $('friendBox').hidden = false;
+    drawCard($('fCard'), friend, false); $('seeF').style.setProperty('--glow', glowOf(friend.ri)); $('seeF').setAttribute('aria-label', friend.name + ' 카드 크게 보기');
+    $('seeF').onclick = () => startDraw(friend.name, true); $('duelMe').onclick = () => $('name').focus();
+    toStart(); return;
   }
   if (matchMedia('(pointer:fine)').matches) $('name').focus();
 })();
@@ -764,7 +775,7 @@ function finish(){
   $('snacks').querySelector('p').textContent = down ? '👑 보스 격파 보상! 이번 간식은 효과 2배' : bossTurn(streak) ? '👹 다음은 보스! 간식 챙기고 가요' : '🎒 간식 하나 챙겨서 다음 상대로!';
   if (eat) $('snacks').querySelector('div').innerHTML = rollSnacks(Math.random, streak >= HARD && !down && !bossTurn(streak)).map(k => `<button data-k="${k}"><b>${SNACK[k][0]}</b>${SNACK[k][1]}<small>${SNACK[k][2]}</small></button>`).join('');
   $('rCpu').hidden = mode !== 'friend'; $('rCard').classList.toggle('wide', mode !== 'friend');
-  $('rShare').hidden = mode === 'duo'; $('rSave').classList.toggle('wide', mode === 'duo');
+  $('rShare').hidden = mode === 'duo'; $('rShare').textContent = mode === 'friend' ? '💌 답장 보내기' : '🔗 친구에게 도전장'; $('rSave').classList.toggle('wide', mode === 'duo');
   if (w && (mode === 'duo' || w === A)) { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .12, i * .11)); burst(4); } else [392, 330, 262].forEach((f, i) => tone(f, .3, 'triangle', .1, i * .16));
 }
 function cpuCard(me){ if (bossTurn(streak)) { const l = Object.keys(BOSS).filter(k => !beat.includes(k)); return bossCard(l[0] || any(Object.keys(BOSS))); } // 아직 못 이긴 보스부터
@@ -787,6 +798,7 @@ $('quit').addEventListener('click', leaveBattle);
 $('rCard').addEventListener('click', leaveBattle);
 $('rShare').addEventListener('click', () => {
   const { A, B, w, line } = bt; cur = A.cd;
+  if (bt.mode === 'friend') return shareCard(`💌 ${B.cd.name}의 도전장에 답장!\n${!w ? `${A.cd.name}(${A.cd.R.k})와 무승부 🤝\n이번엔 네 차례, 결판내자 👉` : w === A ? `${A.cd.name}(${A.cd.R.k}) 승리 🏆 ${line}\n억울하면 복수전 👉` : `${A.cd.name}(${A.cd.R.k}) 패배 😭\n내 카드랑 한 번 더 붙어 👉`}`);
   shareCard(w === A ? `⚔️ 카드 배틀 승리! ${A.cd.name}(${A.cd.R.k}) vs ${B.cd.name}(${B.cd.R.k})\n${line}\n내 카드 이길 수 있어? 👉` : bt.ended > 1 ? `🔥 ${A.cd.R.k} 카드로 컴퓨터 ${bt.ended}연승!${B.cd.boss ? ` 그런데 ‘${B.cd.name}’ 보스에게 막힘 😱` : ''}${A.bag ? ` 🎒${A.bag}` : ''}\n몇 연승까지 갈 수 있어? 👉` : `⚔️ 내 ${A.cd.R.k} 카드 ‘${A.cd.job[1]}’에게 덤벼 봐! 👉`);
 });
 $('rSave').addEventListener('click', () => {
