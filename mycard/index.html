@@ -130,6 +130,17 @@ body.fighting main{max-width:840px}
 #sStart{--dw:clamp(104px,min(36vw,24vh),190px)}
 @media (max-height:430px) and (min-width:560px){#sStart{--dw:84px}.duel .me{font-size:36px}}
 @media (prefers-reduced-motion:reduce){.duel .dc,.duel .me{animation:none}}
+/* 폰 가로: 카드 화면은 왼쪽 카드·오른쪽 버튼, 도전장 첫 화면은 왼쪽 대결·오른쪽 이름 칸 */
+@media (max-height:430px) and (min-width:560px){
+body[data-s=sCard] h1{display:none}body[data-s=sCard] main,body.inv[data-s=sStart] main{max-width:800px;padding-top:max(12px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+#sCard.on{display:grid;grid-template-columns:auto minmax(0,400px);column-gap:28px;justify-content:center;align-content:center;grid-template-rows:1fr auto auto 1fr;min-height:calc(var(--cw)*1.5)}
+#sCard .stage{grid-column:1;grid-row:1/5;margin:0;transition:transform .4s .45s cubic-bezier(.3,1.2,.5,1)}
+#sCard.pre .stage{transform:translateX(calc((min(100vw - 32px,768px) - var(--cw))/2));transition:none}
+#sCard .rare{grid-column:2;grid-row:1;align-self:end}#sCard .vs{grid-column:2;grid-row:2;max-width:none}#sCard .btns{grid-column:2;grid-row:3;max-width:none}
+body.inv #sStart.on{--dw:clamp(96px,min(19vw,(100vh - 130px)/1.5),170px);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:24px;align-items:center;justify-items:center}
+body.inv #sStart>*{grid-column:2}body.inv #sStart>.duel{grid-column:1;grid-row:1/6;margin:10px 0 6px}body.inv #sStart>.sub{grid-row:1;margin-bottom:10px}body.inv #sStart>.odds{grid-column:1/-1}
+body.inv #sStart form{margin-bottom:8px}body.inv #sStart .err{margin:0}body.inv #sStart #rematch{margin-bottom:8px}}
+@media (prefers-reduced-motion:reduce){#sCard .stage{transition:none!important}}
 .odds{font-size:13px;color:var(--dim);text-align:center;word-break:keep-all;line-height:1.6;margin:4px 0 0}
 .rb{background:linear-gradient(90deg,#ff5e7e,#ffe94d,#5fe08a,#4dc3ff,#9d7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .foot{word-break:keep-all;color:#6f6a99;font-size:12px;margin-top:auto;padding-top:16px;text-align:center;line-height:1.6}
@@ -315,7 +326,7 @@ function drawCard(c, cd, forSave){
   // 윗줄: 등급 / 속성
   g.textBaseline = 'middle';
   g.fillStyle = rarityFill(g, R, 40, 40, 200, 100); rr(g, 40, 40, R.k.length * 34 + 40, 64, 18); g.fill();
-  g.fillStyle = '#1a1300'; g.font = `900 40px ${F}`; g.textAlign = 'left'; g.fillText(R.k, 60, 73);
+  g.fillStyle = '#1a1300'; g.font = `900 40px ${F}`; g.textAlign = 'center'; g.fillText(R.k, 40 + (R.k.length * 34 + 40) / 2, 73);
   g.fillStyle = '#fff'; g.font = `800 30px ${F}`; g.textAlign = 'right'; g.fillText(`${cd.el[1]} ${cd.el[0]} 속성`, W - 44, 73);
   // 그림 칸
   const ax = 40, ay = 124, aw = W - 80, ah = 360;
@@ -341,18 +352,18 @@ function drawCard(c, cd, forSave){
     g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(v, x + 302, y + 12);
   });
   // 필살기 칸
-  g.fillStyle = '#00000055'; rr(g, 40, 776, W - 80, 156, 20); g.fill();
-  g.textAlign = 'left'; g.fillStyle = '#ffd84d'; g.font = `900 30px ${F}`; g.fillText('필살기', 64, 808);
-  g.fillStyle = '#fff'; fitText(g, cd.skill, 336, 30, 800); g.fillText(cd.skill, 180, 808);
-  g.textAlign = 'right'; g.fillStyle = '#ff9d7a'; g.font = `800 26px ${F}`; g.fillText(`피해 ${cd.dmg.toLocaleString()}`, W - 62, 808);
+  g.fillStyle = '#00000055'; rr(g, 40, 776, W - 80, 142, 20); g.fill();
+  g.textAlign = 'left'; g.fillStyle = '#ffd84d'; g.font = `900 30px ${F}`; g.fillText('필살기', 64, 804);
+  g.fillStyle = '#fff'; fitText(g, cd.skill, 336, 30, 800); g.fillText(cd.skill, 180, 804);
+  g.textAlign = 'right'; g.fillStyle = '#ff9d7a'; g.font = `800 26px ${F}`; g.fillText(`피해 ${cd.dmg.toLocaleString()}`, W - 62, 804);
   g.textAlign = 'left'; g.font = `600 25px ${F}`;
-  g.fillStyle = '#9fe8b0'; fitText(g, `✨ 특성: ${cd.pas}`, W - 130, 25, 600); g.fillText(`✨ 특성: ${cd.pas}`, 64, 852);
-  g.fillStyle = '#ffb0b0'; fitText(g, `💥 약점: ${cd.weak}`, W - 130, 25, 600); g.fillText(`💥 약점: ${cd.weak}`, 64, 894);
+  g.fillStyle = '#9fe8b0'; fitText(g, `✨ 특성: ${cd.pas}`, W - 130, 25, 600); g.fillText(`✨ 특성: ${cd.pas}`, 64, 846);
+  g.fillStyle = '#ffb0b0'; fitText(g, `💥 약점: ${cd.weak}`, W - 130, 25, 600); g.fillText(`💥 약점: ${cd.weak}`, 64, 886);
   // 설명 한 줄(두 줄까지)
-  g.fillStyle = '#d8d3ff'; g.font = `italic 500 23px ${F}`; g.textAlign = 'center'; wrap(g, cd.lore, W / 2, 962, W - 110, 30, 2);
+  g.fillStyle = '#d8d3ff'; g.font = `italic 500 23px ${F}`; g.textAlign = 'center'; wrap(g, cd.lore, W / 2, 945, W - 110, 29, 2);
   // 전투력
-  g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `800 26px ${F}`; g.fillText('전투력', 48, 1030);
-  g.fillStyle = rarityFill(g, R, 140, 1000, 380, 1060); g.font = `900 48px ${F}`; g.fillText(cd.power.toLocaleString(), 140, 1030);
+  g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `800 26px ${F}`; g.fillText('전투력', 48, 1032);
+  g.fillStyle = rarityFill(g, R, 140, 1000, 380, 1060); g.font = `900 46px ${F}`; g.fillText(cd.power.toLocaleString(), 140, 1032);
   g.textAlign = 'right'; g.fillStyle = '#8f89c0'; g.font = `500 21px ${F}`; g.fillText(forSave ? 'perteacher.github.io/lab-a/mycard' : '내 이름 카드 배틀', W - 48, 1032);
 }
 
@@ -404,12 +415,13 @@ function isBad(s){ const t = s.toLowerCase().replace(/[\s\d_.\-~!@#$%^&*()+=|\\/
 
 function sizeStage(){
   // 카드가 버튼과 함께 한 화면에 들어오게: 폭과 높이 중 작은 쪽 기준
+  if (matchMedia('(max-height:430px) and (min-width:560px)').matches) { document.documentElement.style.setProperty('--cw', Math.max(160, Math.floor((innerHeight - 28) / 1.5)) + 'px'); return; } // 폰 가로: 카드가 왼쪽 한 칸을 다 씀
   const byW = Math.min(innerWidth - 48, 380), byH = (innerHeight - 345 - (friend ? 55 : 0)) / 1.5;
   document.documentElement.style.setProperty('--cw', Math.max(innerWidth < 360 ? 140 : 168, Math.floor(Math.min(byW, byH))) + 'px');
 }
 let cur = null, friend = null, rev = null, tally = null, /* rev: 답장 링크로 받은 내 카드와 지난 결과, tally: 친구와 통산 전적 */ duoP1 = null, phase = 'idle', timers = [];
 addEventListener('resize', sizeStage); sizeStage();
-const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); };
+const show = id => { document.body.dataset.s = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); };
 const glowOf = ri => ['#ffffff66', '#5fb4ffaa', '#c07bffcc', '#ffcf3aee', '#ff5ed1ff'][ri];
 
 function startDraw(name, instant){
@@ -417,7 +429,7 @@ function startDraw(name, instant){
   drawCard($('card'), cur, false);
   show('sCard'); scrollTo(0, 0);
   $('flip').classList.remove('open'); $('btns').hidden = true; $('vs').hidden = true; $('rare').textContent = '';
-  $('stage').className = 'stage';
+  $('stage').className = 'stage'; $('sCard').classList.toggle('pre', !instant);
   timers.forEach(clearTimeout); timers = [];
   if (instant) { reveal(true); return; }
   // 두근두근: 빛이 한 단계씩 올라가며 등급을 예고(마지막 단계가 실제 등급)
@@ -428,7 +440,7 @@ function startDraw(name, instant){
   timers.push(setTimeout(() => { $('stage').classList.remove('shake'); $('stage').classList.add('idle'); $('hint').textContent = '👆 탭해서 뒤집기!'; phase = 'ready'; }, 500 + cur.ri * 420 + 250));
 }
 function reveal(silent){
-  phase = 'open';
+  phase = 'open'; $('sCard').classList.remove('pre');
   $('stage').className = 'stage';
   $('flip').classList.add('open');
   const R = cur.R;
@@ -463,7 +475,7 @@ $('again').addEventListener('click', () => {
 });
 function toStart(){
   show('sStart'); $('name').value = '';
-  const inv = !!friend && !duoP1; $('duel').hidden = !inv; $('peek').hidden = inv;
+  const inv = !!friend && !duoP1; $('duel').hidden = !inv; $('peek').hidden = inv; document.body.classList.toggle('inv', inv);
   const rv = inv && rev; $('rematch').hidden = $('orTxt').hidden = !rv;
   $('startSub').innerHTML = rv ? rev.msg : duoP1 ? `👥 <b>${esc(duoP1.name)}</b>의 상대는 누구?<br>두 번째 선수 이름을 넣어 주세요` : inv ? `💌 <b>${esc(friend.name)}</b>의 도전장이 왔어요!<br>내 이름을 넣고 카드를 뽑아 <b>이겨 봐요</b>` : START_SUB;
   $('p2cancel').hidden = !duoP1;
