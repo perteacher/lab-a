@@ -132,15 +132,18 @@ body.fighting main{max-width:840px}
 @media (prefers-reduced-motion:reduce){.duel .dc,.duel .me{animation:none}}
 /* 폰 가로: 카드 화면은 왼쪽 카드·오른쪽 버튼, 도전장 첫 화면은 왼쪽 대결·오른쪽 이름 칸 */
 @media (max-height:430px) and (min-width:560px){
-body[data-s=sCard] h1{display:none}body[data-s=sCard] main,body.inv[data-s=sStart] main{max-width:800px;padding-top:max(12px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+body[data-s=sCard] h1{display:none}body[data-s=sCard] main,body[data-s=sStart] main,body:not([data-s]) main{max-width:800px;padding-top:max(12px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 #sCard.on{display:grid;grid-template-columns:auto minmax(0,400px);column-gap:28px;justify-content:center;align-content:center;grid-template-rows:1fr auto auto 1fr;min-height:calc(var(--cw)*1.5)}
 #sCard .stage{grid-column:1;grid-row:1/5;margin:0;transition:transform .4s .45s cubic-bezier(.3,1.2,.5,1)}
 #sCard.pre .stage{transform:translateX(calc((min(100vw - 32px,768px) - var(--cw))/2));transition:none}
 #sCard .rare{grid-column:2;grid-row:1;align-self:end}#sCard .vs{grid-column:2;grid-row:2;max-width:none}#sCard .btns{grid-column:2;grid-row:3;max-width:none}
 body.inv #sStart.on{--dw:clamp(96px,min(19vw,(100vh - 130px)/1.5),170px);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:24px;align-items:center;justify-items:center}
 body.inv #sStart>*{grid-column:2}body.inv #sStart>.duel{grid-column:1;grid-row:1/6;margin:10px 0 6px}body.inv #sStart>.sub{grid-row:1;margin-bottom:10px}body.inv #sStart>.odds{grid-column:1/-1}
+body:not(.inv) #sStart.on{width:100%;display:grid;grid-template-columns:auto minmax(0,360px);column-gap:24px;align-items:center;justify-items:center;justify-content:center;align-content:center}
+body:not(.inv) #sStart>*{grid-column:2}body:not(.inv) #sStart>.peek{grid-column:1;grid-row:1/6;margin:0;width:200px;height:176px}body:not(.inv) .pc{width:100px;height:150px;font-size:46px}body:not(.inv) .pc2{left:50px}body:not(.inv) #sStart>.sub{margin-bottom:10px}body:not(.inv) #sStart form{margin-bottom:4px}
 body.inv #sStart form{margin-bottom:8px}body.inv #sStart .err{margin:0}body.inv #sStart #rematch{margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){#sCard .stage{transition:none!important}}
+.odds span,.odds b{white-space:nowrap}
 .odds{font-size:13px;color:var(--dim);text-align:center;word-break:keep-all;line-height:1.6;margin:4px 0 0}
 .rb{background:linear-gradient(90deg,#ff5e7e,#ffe94d,#5fe08a,#4dc3ff,#9d7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .foot{word-break:keep-all;color:#6f6a99;font-size:12px;margin-top:auto;padding-top:16px;text-align:center;line-height:1.6}
