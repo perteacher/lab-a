@@ -156,6 +156,7 @@ body.inv #sStart form{margin-bottom:8px}body.inv #sStart .err{margin:0}body.inv 
 .sheet p{margin:0}
 .toast{position:fixed;left:50%;bottom:28px;translate:-50% 20px;background:#000c;color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:.25s;z-index:9;pointer-events:none}
 .toast.on{opacity:1;translate:-50% 0}
+.dexNew{color:#fbbf24;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -645,7 +646,9 @@ const trophies = () => Object.keys(BOSS).map(k => beat.includes(k) ? BOSS[k].job
 const bagIcons = b => { const c = {}; b.forEach(k => { if (k !== 'lens') c[k] = (c[k] || 0) + 1; }); return Object.keys(c).map(k => SNACK[k][0] + (c[k] > 1 ? '×' + c[k] : '')).join(' '); };
 const HARD = 2; // 이만큼 연승하면 '뜻을 본 적 있는' 몸짓부터 그림 힌트가 사라짐(몸짓만 보고 읽기)
 let seen = []; try { seen = (localStorage.getItem('mycard-seen') || '').split(',').filter(Boolean); } catch(e){}
-function learn(g){ if (seen.includes(g)) return; seen.push(g); try { localStorage.setItem('mycard-seen', seen.join(',')); } catch(e){} }
+function learn(g){ if (seen.includes(g)) return false; seen.push(g); try { localStorage.setItem('mycard-seen', seen.join(',')); } catch(e){} return true; }
+const GALL = Object.values(TELL).reduce((n, a) => n + a.length, 0); // 몸짓 도감: 전부 몇 개
+const dex = () => { const n = Object.keys(TELL).reduce((c, t) => c + TELL[t].filter((_, i) => seen.includes(t + i)).length, 0); return n >= GALL ? `📖 몸짓 박사 ${n}/${GALL}` : `📖 몸짓 ${n}/${GALL}`; };
 
 function rowHtml(f){
   const c = f.cd, col = c.R.col === 'rainbow' ? '#ff5ed1' : c.R.col;
@@ -760,8 +763,10 @@ function doTurn(a, b){
     const r = playTurn(bt.A, bt.B, a, b, bt.turn, Math.random);
     const dm = [r.toB && `${esc(bt.B.cd.name)} -${r.toB}`, r.toA && `${esc(bt.A.cd.name)} -${r.toA}`, r.hA && `${esc(bt.A.cd.name)} +${r.hA}`, r.hB && `${esc(bt.B.cd.name)} +${r.hB}`].filter(Boolean).join(' · ');
     $('say').innerHTML = sayTurn(a, b, r) + (dm ? `<br>${dm}` : '');
+    const fresh = bt.mode !== 'duo' && bt.boss !== 'exam' && learn(bt.gest);
     $('tell').innerHTML = late ? '⏰ 시간 초과! 아무 수나 나갔다' : r.notes.length ? r.notes.map(([f, s]) => `💢 ${esc(f.cd.name)}: ${esc(s)}`).join('<br>') : bt.mode === 'duo' ? '공개!' : bt.boss === 'exam' ? `정답은 ${bt.quiz[0] === b ? '①' : '②'} ${MV[b].join(' ')}` : `${lied ? '😏 속임수였다!' : '👀 낌새 그대로!'}<br>“${TELL[bt.cpu.tell][bt.gest[1]]}” = ${MV[bt.cpu.tell].join(' ')}${lied ? '인 척' : ''}`;
-    if (bt.mode !== 'duo') { bt.n = (bt.n || 0) + 1; if (r.win === bt.A) bt.hit = (bt.hit || 0) + 1; if (bt.boss !== 'exam') learn(bt.gest); }
+    if (fresh && !late && !r.notes.length) $('tell').innerHTML += ` <small class="dexNew">${seen.length >= GALL ? '🎓 전부 배웠다! ' : '✨새 '}${dex().replace('몸짓 ', '')}</small>`;
+    if (bt.mode !== 'duo') { bt.n = (bt.n || 0) + 1; if (r.win === bt.A) bt.hit = (bt.hit || 0) + 1; }
     if (r.toA) kick($('rowA'), 'hit'); if (r.toB) kick($('rowB'), 'hit');
     const big = sp.length > 0, top = Math.max(r.toA, r.toB), ko = !bt.A.hp || !bt.B.hp;
     if (r.toA) pop('rowA', '-' + r.toA, r.toA); if (r.toB) pop('rowB', '-' + r.toB, r.toB);
@@ -804,7 +809,7 @@ function finish(){
   $('emA').textContent = A.cd.job[0]; $('emB').textContent = B.cd.job[0]; $('emV').textContent = !w ? '=' : w === A ? '👑◀' : '▶👑';
   $('say').innerHTML = `<em style="font-size:22px">${esc(bt.title)}</em><br>${esc(s)}`;
   $('tell').hidden = true; $('moves').hidden = true; $('rBtns').hidden = false;
-  $('bInfo').textContent = mode === 'cpu' && best ? `최고 ${best}연승` + (best > 2 ? ` · 보스 ${trophies()}` : '') : mode === 'friend' ? score() : '';
+  $('bInfo').textContent = mode === 'cpu' ? [best && `최고 ${best}연승` + (best > 2 ? ` · 보스 ${trophies()}` : ''), dex()].filter(Boolean).join(' · ') : mode === 'friend' ? score() : '';
   $('next').textContent = mode === 'duo' ? (champ ? '🔁 다시 3판 2승!' : set.a && set.b ? '🔥 결승전 시작!' : `${set.n}판째 시작 ▶`) : mode !== 'cpu' ? '🔁 한 판 더!' : w === A ? '다음 상대 ▶' : '🔁 새 상대에게 도전';
   const eat = mode === 'cpu' && w === A; $('next').hidden = eat; $('snacks').hidden = !eat; bt.ended = ended; bt.down = down;
   $('snacks').querySelector('p').textContent = down ? '👑 보스 격파 보상! 이번 간식은 효과 2배' : bossTurn(streak) ? '👹 다음은 보스! 간식 챙기고 가요' : '🎒 간식 하나 챙겨서 다음 상대로!';
