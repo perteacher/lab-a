@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>🎤 목소리 비행 — 음높이로 새를 날려라</title>
+<meta name="description" content="소리를 높이면 올라가고 낮추면 내려가요. 목소리 음높이로 새를 조종해 구름 문을 통과하는 1분 게임.">
+<meta property="og:title" content="🎤 목소리 비행">
+<meta property="og:description" content="음높이로 새를 조종해 구름 문 통과하기 · 내 음역대(Hz)까지 나와요">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://perteacher.github.io/lab-a/voicefly/">
+<style>
+:root{--bg:#141a3a;--fg:#f6f4ff;--dim:#9ea3cc;--acc:#ffd84d;--pink:#ff7ab0;--card:#222a5c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;overscroll-behavior:none}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));text-align:center;overflow-y:auto}
+.screen.on{display:flex;justify-content:flex-start}
+.screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}
+a.alt{border-radius:16px;color:var(--fg)}
+h1{font-size:clamp(34px,10vw,52px);margin:0 0 8px;letter-spacing:-1px}
+.sub{color:var(--dim);font-size:17px;line-height:1.5;margin:0 0 18px;word-break:keep-all}
+.demo{width:min(300px,80vw);height:120px;margin:0 auto 18px;display:block}
+button{font:inherit;border:0;border-radius:16px;cursor:pointer;touch-action:manipulation}
+.big{background:var(--acc);color:#231d00;font-size:22px;font-weight:800;padding:18px 26px;width:min(340px,100%);box-shadow:0 6px 0 #b89400}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 #b89400}
+.alt{background:var(--card);color:var(--fg);font-size:16px;padding:13px 18px;width:min(340px,100%);margin-top:12px;border:1px solid #39417a}
+.note{color:var(--dim);font-size:13px;margin-top:16px;line-height:1.5;word-break:keep-all;max-width:340px}
+.chal{background:#3a2350;border:1px solid var(--pink);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:16px;word-break:keep-all}
+.best{color:var(--acc);font-size:15px;margin-bottom:14px;min-height:1em}
+a.home{color:#666c9e;font-size:13px;margin-top:18px}
+#game{padding:0;display:none}
+#game.on{display:block}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px 0;pointer-events:none;font-weight:800}
+.hud .sc{font-size:28px;text-shadow:0 2px 0 #0008}
+.hud .hz{font-size:15px;color:#fff;background:#0006;border-radius:999px;padding:4px 10px;min-width:96px}
+.hud .hp{font-size:22px;letter-spacing:2px}
+.msg{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(20px,6vw,30px);font-weight:800;text-shadow:0 2px 6px #000a;pointer-events:none;padding:0 16px;word-break:keep-all;line-height:1.4}
+.msg small{display:block;font-size:15px;font-weight:600;color:#dfe2ff;margin-top:6px}
+#result .score{font-size:clamp(56px,18vw,86px);font-weight:900;line-height:1;color:var(--acc)}
+#result .unit{font-size:18px;color:var(--dim);margin-bottom:6px}
+#result .tier{font-size:22px;font-weight:800;margin:6px 0 10px}
+#result .range{background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;width:min(340px,100%);margin-bottom:10px;word-break:keep-all}
+#result .range b{color:var(--pink)}
+#trace{width:min(340px,100%);height:86px;background:#0e1330;border-radius:12px;margin-bottom:12px}
+.vs{font-size:16px;font-weight:700;margin-bottom:8px;min-height:1em}
+.row{display:flex;gap:10px;width:min(340px,100%)}
+.row button{flex:1;margin-top:10px;font-size:15px;padding:13px 6px}
+#ov{position:fixed;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:9}
+#ov.on{display:flex}
+#ov img{max-width:100%;max-height:70vh;border-radius:12px}
+#ov .row>*{flex:1;width:auto;margin-top:10px;font-size:15px;padding:13px 6px}
+#ov p{color:#ddd;font-size:14px;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;display:none;z-index:10;white-space:nowrap}
+@media (max-height:600px){.demo{height:80px;margin-bottom:10px}.sub{margin-bottom:10px;font-size:15px}h1{margin-bottom:4px}#trace{height:64px}#result .score{font-size:52px}}
+@media (max-height:440px){#result .score{font-size:40px}#result .tier{font-size:18px;margin:2px 0 6px}#result .range{font-size:13px;padding:6px 10px;margin-bottom:6px}#trace{height:44px;margin-bottom:4px}.big{padding:12px 20px;font-size:19px}.row button{margin-top:6px;padding:9px 6px}.demo{display:none}h1{font-size:30px}}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="start">
+  <h1>🎤 목소리 비행</h1>
+  <p class="sub">소리를 <b style="color:#ffd84d">높이면 올라가고</b>, <b style="color:#ff7ab0">낮추면 내려가요</b>.<br>"아~" 음높이로 새를 조종해 구름 문을 통과!</p>
+  <canvas class="demo" id="demo" width="600" height="240"></canvas>
+  <div id="chal"></div>
+  <div class="best" id="best"></div>
+  <button class="big" id="goVoice">🎤 목소리로 시작</button>
+  <button class="alt" id="goTouch">👆 조용히 하기 (누르면 올라감)</button>
+  <div class="note" id="startNote">🔒 목소리는 이 기기 안에서 높낮이만 재고, 녹음하거나 어디로 보내지 않아요.</div>
+  <a class="home" href="../">← lab-a 다른 앱</a>
+</section>
+
+<section class="screen" id="game">
+  <canvas id="cv"></canvas>
+  <div class="hud"><span class="sc" id="sc">0</span><span class="hz" id="hz">—</span><span class="hp" id="hp">❤️❤️❤️</span></div>
+  <div class="msg" id="msg"></div>
+</section>
+
+<section class="screen" id="result">
+  <div class="vs" id="vs"></div>
+  <div class="score" id="rScore">0</div>
+  <div class="unit">개 문 통과</div>
+  <div class="tier" id="rTier"></div>
+  <div class="range" id="rRange"></div>
+  <canvas id="trace" width="680" height="172"></canvas>
+  <button class="big" id="again">🔁 한 판 더</button>
+  <div class="row"><button class="alt" id="save">🖼️ 결과 이미지</button><button class="alt" id="share">📨 친구 도전장</button></div>
+  <a class="home" href="#" id="toStart">처음으로</a>
+</section>
+
+<div id="ov"><img id="ovImg" alt="결과 이미지"><p>이미지를 길게 눌러 저장하거나 공유하세요</p><div class="row"><a class="alt" id="dl" download="목소리비행.png" style="text-decoration:none;display:block;text-align:center">📥 저장</a><button class="alt" id="ovClose">닫기</button></div></div>
+<div id="toast"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const URLX='https://perteacher.github.io/lab-a/voicefly/';
+const NOTES=['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
+function noteName(f){const m=Math.round(69+12*Math.log2(f/440));return NOTES[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+function vib(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+
+// ---- challenge link ----
+const qs=new URLSearchParams(location.search);
+let chal=null;{const s=parseInt(qs.get('s'),10);if(Number.isFinite(s)&&s>=0&&s<1000)chal=s}
+if(chal!==null)$('chal').innerHTML='<div class="chal">📨 친구가 <b>'+chal+'개</b> 통과했어요. 이겨 볼까요?</div>';
+function bestTxt(){const b=+LS.get('vf_best')||0;$('best').textContent=b?('🏅 내 최고 '+b+'개'):''}
+bestTxt();
+
+// ---- audio ----
+let ac=null;
+function actx(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function tone(f,t0,d,type,vol){const a=actx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;const t=a.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.15,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+
+// ---- pitch detection (YIN, simplified) ----
+let stream=null,analyser=null,buf=null,cmnd=null;
+async function micOn(){
+  const a=actx();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}});
+  const src=a.createMediaStreamSource(stream);
+  analyser=a.createAnalyser();analyser.fftSize=2048;src.connect(analyser);
+  buf=new Float32Array(analyser.fftSize);
+}
+function micOff(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}analyser=null}
+function detect(){
+  analyser.getFloatTimeDomainData(buf);
+  const sr=ac.sampleRate,N=buf.length;
+  let rms=0;for(let i=0;i<N;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/N);
+  if(rms<0.012)return 0;
+  const tMin=Math.floor(sr/1000),tMax=Math.min(Math.floor(sr/70),N>>1),W=N-tMax;
+  if(!cmnd||cmnd.length<tMax+2)cmnd=new Float32Array(tMax+2);
+  cmnd[0]=1;let run=0,found=-1;
+  for(let t=1;t<=tMax;t++){let s=0;for(let i=0;i<W;i++){const d=buf[i]-buf[i+t];s+=d*d}run+=s;cmnd[t]=run>0?s*t/run:1}
+  for(let t=tMin;t<tMax;t++){if(cmnd[t]<0.15){while(t+1<tMax&&cmnd[t+1]<cmnd[t])t++;found=t;break}}
+  if(found<0)return 0;
+  const a=cmnd[found-1],b=cmnd[found],c=cmnd[found+1],den=a-2*b+c;
+  const tt=den?found+0.5*(a-c)/den:found;
+  const f=sr/tt;return (f>70&&f<1000)?f:0;
+}
+
+// ---- demo animation on start screen ----
+const dc=$('demo').getContext('2d');let demoT=0,demoOn=true;
+function demo(ts){if(!demoOn)return;demoT=ts/1000;const w=600,h=240;dc.clearRect(0,0,w,h);
+  dc.strokeStyle='#ffffff18';dc.lineWidth=2;for(let i=1;i<=5;i++){dc.beginPath();dc.moveTo(0,i*h/6);dc.lineTo(w,i*h/6);dc.stroke()}
+  const yAt=x=>h/2+Math.sin((x/w)*6+demoT*2.2)*h*0.3;
+  dc.strokeStyle='#ff7ab0';dc.lineWidth=6;dc.lineCap='round';dc.beginPath();for(let x=0;x<=170;x+=6){const y=yAt(x);x?dc.lineTo(x,y):dc.moveTo(x,y)}dc.stroke();
+  drawBird(dc,176,yAt(176),26,Math.cos(176/w*6+demoT*2.2)*0.5,demoT);
+  const up=Math.cos(176/w*6+demoT*2.2)<0;dc.font='bold 34px system-ui';dc.fillStyle=up?'#ffd84d':'#ff7ab0';dc.textAlign='left';dc.fillText(up?'♪ 높게~ ↑':'♪ 낮게~ ↓',260,h/2+12);
+  requestAnimationFrame(demo)}
+requestAnimationFrame(demo);
+
+function drawBird(c,x,y,r,tilt,t){c.save();c.translate(x,y);c.rotate(Math.max(-.6,Math.min(.6,tilt)));
+  c.fillStyle='#ffd84d';c.beginPath();c.ellipse(0,0,r*1.15,r,0,0,7);c.fill();
+  c.fillStyle='#f5b800';const wf=Math.sin(t*18)*r*.5;c.beginPath();c.moveTo(-r*.5,0);c.lineTo(-r*1.2,-r*.2-wf);c.lineTo(-r*.1,r*.25);c.closePath();c.fill();
+  c.fillStyle='#ff8a3d';c.beginPath();c.moveTo(r*1.05,-r*.15);c.lineTo(r*1.6,r*.08);c.lineTo(r*1.05,r*.3);c.closePath();c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(r*.45,-r*.3,r*.32,0,7);c.fill();c.fillStyle='#1a1a2e';c.beginPath();c.arc(r*.55,-r*.3,r*.16,0,7);c.fill();
+  c.restore()}
+
+// ---- game ----
+const cv=$('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=1,TOP=0;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);TOP=Math.min(70,H*.09)}
+addEventListener('resize',resize);
+let G=null,raf=0;
+function newGame(mode){
+  resize();
+  G={mode,t:0,score:0,hp:3,inv:0,y:.5,vy:0,gates:[],next:0,warm:mode==='voice'?3.6:1.6,center:220,cal:[],f:0,fBuf:[],lastVoice:-9,trail:[],trace:[],pitches:[],hold:false,over:false,detT:0,passed:0,shake:0,flash:''};
+}
+function playH(){return H-TOP-8}
+function yToPx(yn){return TOP+yn*playH()}
+function mapF(f){const p=Math.log2(f/G.center);let y=p>=0?0.5-0.45*p/0.85:0.5-0.45*p/0.7;return Math.max(.04,Math.min(.96,y))}
+function spawnGate(){
+  const n=G.passed+G.gates.length;
+  const gap=Math.max(.24,.40-n*.009);
+  const spread=Math.min(.35,.18+n*.012);
+  const prev=G.gates.length?G.gates[G.gates.length-1].c:.5;
+  let c=.5+(Math.random()*2-1)*spread;
+  const md=Math.min(.55,.25+n*.02);c=Math.max(prev-md,Math.min(prev+md,c));
+  c=Math.max(gap/2+.03,Math.min(1-gap/2-.03,c));
+  G.gates.push({x:W+40,c,gap,hit:false,done:false});
+}
+function speed(){return Math.min(W*.42,Math.max(150,W*.26)+G.passed*4)}
+function step(dt){
+  const g=G;g.t+=dt;if(g.inv>0)g.inv-=dt;if(g.shake>0)g.shake-=dt;
+  // control
+  if(g.mode==='voice'&&analyser){g.detT+=dt;if(g.detT>=1/30){g.detT=0;const f=detect();
+      if(f){g.fBuf.push(f);if(g.fBuf.length>3)g.fBuf.shift();const s=[...g.fBuf].sort((a,b)=>a-b);g.f=s[s.length>>1];g.lastVoice=g.t;
+        if(g.warm>0)g.cal.push(g.f);else g.pitches.push(g.f)}
+      else{g.fBuf.length=0}}
+    if(g.t-g.lastVoice<.18&&g.f){const ty=mapF(g.f);g.y+=(ty-g.y)*Math.min(1,dt*11);g.vy=0}
+    else{g.vy=Math.min(.75,g.vy+1.1*dt);g.y+=g.vy*dt}
+  }else if(g.mode==='touch'){g.vy+=(g.hold?-2.6:2.2)*dt;g.vy=Math.max(-.9,Math.min(.9,g.vy));g.y+=g.vy*dt}
+  if(g.y>.96){g.y=.96;g.vy=0}if(g.y<.04){g.y=.04;g.vy=Math.max(0,g.vy)}
+  const sp=speed();
+  for(const p of g.trail)p.x-=sp*dt;g.trail.push({x:W*.28,y:g.y,v:g.mode!=='voice'||g.t-g.lastVoice<.18});
+  while(g.trail.length&&g.trail[0].x<-10)g.trail.shift();
+  if(g.warm>0){g.warm-=dt;
+    if(g.mode==='voice'){const n=g.cal.length;$('msg').innerHTML=n<8?'"아~" 하고 소리 내 보세요<small>높게도 낮게도 해 보면서 새를 움직여 봐요</small>':'좋아요! 목소리 맞추는 중…<small>곧 구름 문이 와요</small>';
+      if(g.cal.length&&g.cal.length%10===0){const s=[...g.cal].sort((a,b)=>a-b);g.center=s[s.length>>1]}}
+    else $('msg').innerHTML='누르고 있으면 올라가요<small>떼면 내려가요</small>';
+    if(g.warm<=0){if(g.mode==='voice'){if(g.cal.length>=6){const s=[...g.cal].sort((a,b)=>a-b);g.center=Math.max(110,Math.min(520,s[s.length>>1]))}else g.center=220;
+        $('msg').innerHTML='출발! 🕊️<small>내 기준 음: '+noteName(g.center)+' ('+Math.round(g.center)+'Hz)</small>'}else $('msg').innerHTML='출발! 🕊️';
+      setTimeout(()=>{if(G===g&&!g.over)$('msg').innerHTML=''},1300);g.next=0}
+    return}
+  g.trace.push({t:g.t,y:g.y,v:g.mode!=='voice'||g.t-g.lastVoice<.18});
+  g.next-=dt;if(g.next<=0){spawnGate();g.next=Math.max(1.35,2.3-g.passed*.04)}
+  const bx=W*.28,by=yToPx(g.y),r=Math.max(12,Math.min(22,H*.028)),gw=Math.max(46,W*.13);
+  for(const gt of g.gates){gt.x-=sp*dt;
+    const top=yToPx(gt.c-gt.gap/2),bot=yToPx(gt.c+gt.gap/2);
+    if(!gt.hit&&!gt.done&&bx+r>gt.x&&bx-r<gt.x+gw&&(by-r<top||by+r>bot)&&g.inv<=0){gt.hit=true;g.hp--;g.inv=1.3;g.shake=.35;vib([60,40,60]);
+      if(g.mode==='touch')tone(140,0,.25,'square',.12);
+      $('hp').textContent='❤️'.repeat(Math.max(0,g.hp))+'🤍'.repeat(3-Math.max(0,g.hp));
+      if(g.hp<=0){end();return}}
+    if(!gt.done&&gt.x+gw<bx-r){gt.done=true;g.passed++;if(!gt.hit){g.score++;$('sc').textContent=g.score;vib(15);if(g.mode==='touch')tone(660+g.score*12,0,.12,'triangle',.1);g.flash=g.score%5===0?('✨ '+g.score+'!'):''}}
+  }
+  g.gates=g.gates.filter(gt=>gt.x>-gw-20);
+}
+function draw(){
+  const g=G;cx.save();if(g.shake>0)cx.translate((Math.random()-.5)*10,(Math.random()-.5)*10);
+  const sky=cx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#24306e');sky.addColorStop(1,'#5a3f7a');cx.fillStyle=sky;cx.fillRect(-20,-20,W+40,H+40);
+  // staff lines (오선지 하늘)
+  cx.strokeStyle='#ffffff14';cx.lineWidth=2;for(let i=1;i<=5;i++){const y=yToPx(i/6);cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+  const gw=Math.max(46,W*.13);
+  for(const gt of g.gates){const top=yToPx(gt.c-gt.gap/2),bot=yToPx(gt.c+gt.gap/2);
+    cx.fillStyle=gt.hit?'#ff7ab055':'#e9ecff';
+    rr(gt.x,TOP-40,gw,top-TOP+40,14);rr(gt.x,bot,gw,H-bot+40,14);
+    cx.fillStyle=gt.hit?'#ff7ab033':'#c9cff5';cx.fillRect(gt.x+gw*.15,top-10,gw*.7,6);cx.fillRect(gt.x+gw*.15,bot+4,gw*.7,6)}
+  // trail = my voice line
+  cx.lineWidth=5;cx.lineCap='round';cx.lineJoin='round';
+  for(let i=1;i<g.trail.length;i++){const a=g.trail[i-1],b=g.trail[i];if(!b.v||!a.v)continue;cx.strokeStyle='rgba(255,122,176,'+(0.25+0.75*i/g.trail.length)+')';cx.beginPath();cx.moveTo(a.x,yToPx(a.y));cx.lineTo(b.x,yToPx(b.y));cx.stroke()}
+  const r=Math.max(12,Math.min(22,H*.028));
+  if(!(g.inv>0&&Math.floor(g.inv*10)%2))drawBird(cx,W*.28,yToPx(g.y),r,g.mode==='voice'?(g.t-g.lastVoice<.18?0:.4):g.vy*.6,g.t);
+  // pitch meter (left)
+  if(g.mode==='voice'){cx.fillStyle='#0005';rr(6,TOP,8,playH(),4);if(g.t-g.lastVoice<.18){cx.fillStyle='#ffd84d';cx.beginPath();cx.arc(10,yToPx(mapF(g.f)),7,0,7);cx.fill()}}
+  if(g.flash){cx.font='bold 26px system-ui';cx.textAlign='center';cx.fillStyle='#ffd84d';cx.fillText(g.flash,W*.5,TOP+40)}
+  cx.restore();
+  $('hz').textContent=g.mode==='voice'?((g.t-g.lastVoice<.18&&g.f)?('♪ '+noteName(g.f)+' '+Math.round(g.f)+'Hz'):'🔇 조용'):'👆 터치';
+}
+function rr(x,y,w,h,r){if(h<=0)return;cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h);cx.fill()}
+let last=0;
+function loop(ts){if(!G||G.over)return;const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;step(dt);if(G&&!G.over)draw();raf=requestAnimationFrame(loop)}
+async function start(mode){
+  actx();demoOn=false;
+  if(mode==='voice'){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('startNote').textContent='이 브라우저는 마이크를 쓸 수 없어요. 👆 조용히 하기로 해 보세요.';return}
+    $('goVoice').disabled=true;$('goVoice').textContent='🎤 마이크 켜는 중…';
+    try{await micOn()}catch(e){$('goVoice').disabled=false;$('goVoice').textContent='🎤 목소리로 시작';
+      $('startNote').innerHTML='🙉 마이크를 못 켰어요. 주소창의 🔒(또는 설정)에서 마이크를 허용하거나, <b>👆 조용히 하기</b>로 해 보세요.';demoOn=true;requestAnimationFrame(demo);return}
+    $('goVoice').disabled=false;$('goVoice').textContent='🎤 목소리로 시작';
+  }
+  newGame(mode);$('sc').textContent='0';$('hp').textContent='❤️❤️❤️';$('msg').innerHTML='';
+  show('game');last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+const hold=v=>e=>{if(G&&G.mode==='touch'){G.hold=v;if(e.cancelable)e.preventDefault()}};
+cv.addEventListener('pointerdown',hold(true));cv.addEventListener('pointerup',hold(false));cv.addEventListener('pointercancel',hold(false));cv.addEventListener('pointerleave',hold(false));
+addEventListener('keydown',e=>{if(e.code==='Space'&&G&&G.mode==='touch'&&!G.over){G.hold=true;e.preventDefault()}});
+addEventListener('keyup',e=>{if(e.code==='Space'&&G&&G.mode==='touch'){G.hold=false}});
+
+// ---- result ----
+const TIERS=[[0,'🐣 아직 알 속'],[3,'🐤 날갯짓 연습생'],[7,'🕊️ 비둘기 급'],[13,'🦅 하늘의 목청'],[21,'🐉 전설의 음역대']];
+function tier(s){let t=TIERS[0][1];for(const[k,v]of TIERS)if(s>=k)t=v;return t}
+let R=null;
+function pct(a,p){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))]}
+function end(){
+  const g=G;g.over=true;cancelAnimationFrame(raf);micOff();
+  const all=g.pitches.concat(g.cal);
+  let lo=0,hi=0;if(all.length>=8){lo=pct(all,.05);hi=pct(all,.95)}
+  R={score:g.score,mode:g.mode,lo,hi,trace:g.trace,secs:Math.round(g.trace.length?g.trace[g.trace.length-1].t-g.trace[0].t:0)};
+  const prevBest=+LS.get('vf_best')||0,isBest=g.score>prevBest;if(isBest)LS.set('vf_best',String(g.score));R.isBest=isBest&&g.score>0;
+  tone(520,0,.15,'triangle',.12);tone(390,.15,.15,'triangle',.12);tone(260,.3,.35,'triangle',.12);vib(120);
+  setTimeout(showResult,650);
+}
+function rangeHTML(){
+  if(R.mode!=='voice')return '👆 조용히 모드로 '+R.secs+'초 비행<br><span style="color:var(--dim)">🎤 목소리로 하면 내 음역대(Hz)가 나와요</span>';
+  if(!R.lo)return '🔇 목소리가 잘 안 들렸어요<br><span style="color:var(--dim)">조용한 곳에서 "아~"를 길게 내 보세요</span>';
+  const oct=Math.log2(R.hi/R.lo);
+  return '🎵 내 음역: <b>'+noteName(R.lo)+'</b>('+Math.round(R.lo)+'Hz) ~ <b>'+noteName(R.hi)+'</b>('+Math.round(R.hi)+'Hz)<br>'+(oct>=0.1?('높은 소리는 낮은 소리보다 1초에 <b>'+(R.hi/R.lo).toFixed(1)+'배</b> 더 떨려요 · '+oct.toFixed(1)+'옥타브'):'한 음으로만 버텼어요 · 다음엔 높낮이를 더!');
+}
+function drawTrace(c,x0,y0,w,h,lw){
+  c.strokeStyle='#ffffff18';c.lineWidth=Math.max(1,lw/3);for(let i=1;i<=5;i++){c.beginPath();c.moveTo(x0,y0+i*h/6);c.lineTo(x0+w,y0+i*h/6);c.stroke()}
+  const tr=R.trace;if(tr.length<2)return;const t0=tr[0].t,t1=tr[tr.length-1].t||1;
+  c.strokeStyle='#ff7ab0';c.lineWidth=lw;c.lineCap='round';c.lineJoin='round';c.beginPath();let pen=false;
+  const stepN=Math.max(1,Math.floor(tr.length/600));
+  for(let i=0;i<tr.length;i+=stepN){const p=tr[i];const x=x0+(p.t-t0)/(t1-t0||1)*w,y=y0+p.y*h;if(!p.v){pen=false;continue}pen?c.lineTo(x,y):c.moveTo(x,y);pen=true}c.stroke();
+}
+function showResult(){
+  $('rScore').textContent=R.score;$('rTier').textContent=tier(R.score)+(R.isBest?' · 🆕 최고 기록!':'');
+  $('rRange').innerHTML=rangeHTML();
+  let vs='';if(chal!==null)vs=R.score>chal?('🎉 친구('+chal+'개)를 이겼어요!'):R.score===chal?('🤝 친구와 동점('+chal+'개)'):('😤 친구('+chal+'개)까지 '+(chal-R.score)+'개 모자라요');
+  $('vs').textContent=vs;
+  const tc=$('trace'),c=tc.getContext('2d');c.clearRect(0,0,tc.width,tc.height);drawTrace(c,8,8,tc.width-16,tc.height-16,5);
+  show('result');
+  if(R.isBest&&R.score>=3){tone(784,0,.12,'triangle',.1);tone(1047,.12,.25,'triangle',.1)}
+  bestTxt();
+}
+function cardPNG(){
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,0,1350);gr.addColorStop(0,'#24306e');gr.addColorStop(1,'#5a3f7a');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
+  x.textAlign='center';x.fillStyle='#fff';x.font='bold 64px system-ui,sans-serif';x.fillText('🎤 목소리 비행',540,130);
+  x.fillStyle='#ffd84d';x.font='900 260px system-ui,sans-serif';x.fillText(R.score,540,420);
+  x.fillStyle='#c9cdf0';x.font='bold 50px system-ui,sans-serif';x.fillText('개 문 통과',540,500);
+  x.fillStyle='#fff';x.font='bold 64px system-ui,sans-serif';x.fillText(tier(R.score),540,610);
+  x.fillStyle='#0e1330';x.beginPath();x.roundRect?x.roundRect(70,680,940,380,36):x.rect(70,680,940,380);x.fill();
+  drawTrace(x,100,710,880,320,12);
+  x.font='bold 46px system-ui,sans-serif';x.fillStyle='#ff9cc4';
+  if(R.mode==='voice'&&R.lo)x.fillText('내 음역 '+noteName(R.lo)+' '+Math.round(R.lo)+'Hz ~ '+noteName(R.hi)+' '+Math.round(R.hi)+'Hz',540,1140);
+  else x.fillText(R.mode==='voice'?'목소리 선 그리기':'👆 조용히 모드',540,1140);
+  if(chal!==null){x.fillStyle='#ffd84d';x.font='bold 42px system-ui,sans-serif';x.fillText(R.score>chal?'친구 '+chal+'개를 이겼다!':'친구 기록 '+chal+'개에 도전 중',540,1210)}
+  x.fillStyle='#9ea3cc';x.font='36px system-ui,sans-serif';x.fillText('perteacher.github.io/lab-a/voicefly',540,1295);
+  return c.toDataURL('image/png');
+}
+$('goVoice').onclick=()=>start('voice');
+$('goTouch').onclick=()=>start('touch');
+$('again').onclick=()=>start(R?R.mode:'voice');
+$('toStart').onclick=e=>{e.preventDefault();show('start');demoOn=true;requestAnimationFrame(demo)};
+$('save').onclick=()=>{const u=cardPNG();$('ovImg').src=u;$('dl').href=u;$('ov').classList.add('on')};
+$('ovClose').onclick=()=>$('ov').classList.remove('on');
+$('share').onclick=async()=>{
+  const url=URLX+'?s='+R.score;
+  const text='🎤 목소리 비행 '+R.score+'개 통과! '+tier(R.score)+(R.mode==='voice'&&R.lo?(' · 내 음역 '+noteName(R.lo)+'~'+noteName(R.hi)):'')+' — 너는 몇 개? (소리 높이면 올라감 ㅋㅋ)';
+  try{if(navigator.share){await navigator.share({text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('📋 링크를 복사했어요. 친구에게 붙여 넣기!')}catch(e){prompt('이 링크를 복사해 보내세요',url)}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.over&&G.mode==='voice'){/* 다른 앱으로 가면 마이크 끄고 판 종료 */G.hp=0;end()}});
+window.__vf={get G(){return G}};
+})();
+</script>
+</body>
+</html>
