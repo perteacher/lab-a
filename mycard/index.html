@@ -244,6 +244,7 @@ const VER = 'v1';
 function hash(s){ let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const norm = s => s.normalize('NFC').trim().replace(/\s+/g, ' ');
+const cut10 = s => norm(s).slice(0, 10).replace(/[\uD800-\uDBFF]$/, '').trim(); // 10자로 자르되 끝 이모지가 반쪽 나지 않게(반쪽이면 공유 링크 만들기가 죽음)
 
 const RAR = [ // 이름, 확률, 색, 능력치 범위, 표시
   { k: 'N',   p: .34, col: '#cfd3e6', lo: 18, hi: 62, label: '노멀',   top: '' },
@@ -474,7 +475,7 @@ $('stage').addEventListener('click', () => {
 });
 $('form').addEventListener('submit', e => {
   e.preventDefault();
-  const n = norm($('name').value);
+  const n = cut10($('name').value);
   if (!n) { $('err').textContent = '이름을 넣어 주세요'; return; }
   if (isBad(n)) { $('err').textContent = '쓸 수 없는 말이 들어 있어요'; return; }
   $('err').textContent = ''; $('name').blur(); au();
@@ -498,12 +499,12 @@ $('p2cancel').addEventListener('click', () => { const c = duoP1; duoP1 = null; s
 
 // 친구가 보낸 링크(?n=이름): 친구 카드를 먼저 보여 주고 '내 카드도' 유도
 (function init(){
-  const n = norm(new URLSearchParams(location.search).get('n') || '').slice(0, 10);
+  const n = cut10(new URLSearchParams(location.search).get('n') || '');
   if (n && !isBad(n)) {
     friend = makeCard(n); sizeStage();
     drawCard($('fCard'), friend, false); $('seeF').style.setProperty('--glow', glowOf(friend.ri)); $('seeF').setAttribute('aria-label', friend.name + ' 카드 크게 보기');
     $('seeF').onclick = () => startDraw(friend.name, true); $('duelMe').onclick = () => $('name').focus();
-    const q = new URLSearchParams(location.search), v = norm(q.get('v') || '').slice(0, 10), res = q.get('r'); // 답장 링크: 내 카드(v)와 지난 결과(r)·전적(s)이 같이 옴
+    const q = new URLSearchParams(location.search), v = cut10(q.get('v') || ''), res = q.get('r'); // 답장 링크: 내 카드(v)와 지난 결과(r)·전적(s)이 같이 옴
     if (v && v !== n && !isBad(v) && 'wld'.includes(res || '-')) {
       const s = /^(\d{1,2})-(\d{1,2})$/.exec(q.get('s') || '') || [0, 0, 0], N = `<b>${esc(n)}</b>`, sc = +s[1] + +s[2] > 1 ? `전적 <b>${esc(v)} ${s[2]} : ${s[1]} ${esc(n)}</b>` : '';
       rev = { card: makeCard(v), msg: (res === 'w' ? `😤 ${N}에게 <b>졌어요!</b> 답장이 왔어요` : res === 'l' ? `🏆 ${N}에게 <b>이겼어요!</b> 다시 붙재요` : `🤝 <b>${esc(J(n, '과', '와'))}</b> <b>비겼어요!</b> 결판내재요`) + '<br>' + (sc || '친구 카드는 그대로! 이번엔 읽을 수 있을까?') };
