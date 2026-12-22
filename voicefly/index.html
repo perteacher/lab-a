@@ -37,6 +37,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .hud .hp{font-size:22px;letter-spacing:2px}
 .msg{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(20px,6vw,30px);font-weight:800;text-shadow:0 2px 6px #000a;pointer-events:none;padding:0 16px;word-break:keep-all;line-height:1.4}
 .msg small{display:block;font-size:15px;font-weight:600;color:#dfe2ff;margin-top:6px}
+.pbar{display:block;width:min(220px,60vw);height:10px;margin:10px auto 0;border-radius:6px;background:#0006;overflow:hidden;box-shadow:0 0 0 2px #ffffff22}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ff7ab0,#ffd84d);border-radius:6px}
 #result .score{font-size:clamp(56px,18vw,86px);font-weight:900;line-height:1;color:var(--acc)}
 #result .unit{font-size:18px;color:var(--dim);margin-bottom:6px}
 #result .tier{font-size:22px;font-weight:800;margin:6px 0 10px}
@@ -197,10 +198,12 @@ function step(dt){
   const sp=speed();
   for(const p of g.trail)p.x-=sp*dt;g.trail.push({x:W*.28,y:g.y,v:g.mode!=='voice'||g.t-g.lastVoice<.18});
   while(g.trail.length&&g.trail[0].x<-10)g.trail.shift();
-  if(g.warm>0){g.warm-=dt;
-    if(g.mode==='voice'){const n=g.cal.length;$('msg').innerHTML=n<8?'"아~" 하고 소리 내 보세요<small>높게도 낮게도 해 보면서 새를 움직여 봐요</small>':'좋아요! 목소리 맞추는 중…<small>곧 구름 문이 와요</small>';
+  if(g.warm>0){
+    if(g.mode==='voice'){const heard=g.t-g.lastVoice<.18;g.warm-=(heard||g.t>6)?dt:dt*.25;
+      const n=g.cal.length,pb='<span class="pbar"><i style="width:'+Math.round(Math.min(1,Math.max(0,1-g.warm/3.6))*100)+'%"></i></span>';
+      $('msg').innerHTML=(n<8?(g.t>2.5&&!heard?'🎤 아직 소리가 안 들려요<small>폰에 대고 "아~" 길게! (소리 날 때만 막대가 차요)</small>':'"아~" 하고 소리 내 보세요<small>높게도 낮게도 해 보면서 새를 움직여 봐요</small>'):'좋아요! 목소리 맞추는 중…<small>곧 구름 문이 와요</small>')+pb;
       if(g.cal.length&&g.cal.length%10===0){const s=[...g.cal].sort((a,b)=>a-b);g.center=s[s.length>>1]}}
-    else $('msg').innerHTML='누르고 있으면 올라가요<small>떼면 내려가요</small>';
+    else{g.warm-=dt;$('msg').innerHTML='누르고 있으면 올라가요<small>떼면 내려가요</small>'}
     if(g.warm<=0){if(g.mode==='voice'){if(g.cal.length>=6){const s=[...g.cal].sort((a,b)=>a-b);g.center=Math.max(110,Math.min(520,s[s.length>>1]))}else g.center=220;
         $('msg').innerHTML=g.cal.length>=6?'출발! 🕊️<small>내 기준 음: '+noteName(g.center)+' ('+Math.round(g.center)+'Hz)</small>':'출발! 🕊️<small>목소리가 잘 안 들렸어요 — 폰에 조금 더 가까이 "아~"</small>'}else $('msg').innerHTML='출발! 🕊️';
       setTimeout(()=>{if(G===g&&!g.over)$('msg').innerHTML=''},1300);g.next=0}
