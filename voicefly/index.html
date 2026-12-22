@@ -174,7 +174,7 @@ function yToPx(yn){return TOP+yn*playH()}
 function mapF(f){const p=Math.log2(f/G.center);let y=p>=0?0.5-0.45*p/0.85:0.5-0.45*p/0.7;return Math.max(.04,Math.min(.96,y))}
 function spawnGate(){
   const n=G.passed+G.gates.length;
-  const gap=n<3?.44:Math.max(.24,.40-n*.009);
+  const gap=n<3?.44:n<8?.40:Math.max(.25,.40-(n-8)*.0055);
   const spread=Math.min(.35,.18+n*.012);
   const prev=G.gates.length?G.gates[G.gates.length-1].c:.5;
   let c=.5+(Math.random()*2-1)*(n<3?.05+n*.03:spread);
@@ -182,7 +182,7 @@ function spawnGate(){
   c=Math.max(gap/2+.03,Math.min(1-gap/2-.03,c));
   G.gates.push({x:W+40,c,gap,hit:false,done:false});
 }
-function speed(){return Math.min(W*.42,Math.max(150,W*.26)+G.passed*4)}
+function speed(){return Math.min(W*.42,Math.max(150,W*.26)+G.passed*3)}
 function step(dt){
   const g=G;g.t+=dt;if(g.inv>0)g.inv-=dt;if(g.shake>0)g.shake-=dt;
   // control
@@ -206,7 +206,7 @@ function step(dt){
       setTimeout(()=>{if(G===g&&!g.over)$('msg').innerHTML=''},1300);g.next=0}
     return}
   g.trace.push({t:g.t,y:g.y,v:g.mode!=='voice'||g.t-g.lastVoice<.18});
-  g.next-=dt;if(g.next<=0){spawnGate();g.next=Math.max(1.35,2.3-g.passed*.04)}
+  g.next-=dt;if(g.next<=0){spawnGate();g.next=Math.max(1.4,2.3-g.passed*.025)}
   const bx=W*.28,by=yToPx(g.y),r=Math.max(12,Math.min(22,H*.028)),gw=Math.max(46,W*.13);
   for(const gt of g.gates){gt.x-=sp*dt;
     const top=yToPx(gt.c-gt.gap/2),bot=yToPx(gt.c+gt.gap/2);
@@ -260,7 +260,7 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&G&&G.mode==='touch'&&!G.over
 addEventListener('keyup',e=>{if(e.code==='Space'&&G&&G.mode==='touch'){G.hold=false}});
 
 // ---- result ----
-const TIERS=[[0,'🐣 아직 알 속'],[3,'🐤 날갯짓 연습생'],[7,'🕊️ 비둘기 급'],[13,'🦅 하늘의 목청'],[21,'🐉 전설의 음역대']];
+const TIERS=[[0,'🐣 아직 알 속'],[4,'🐤 날갯짓 연습생'],[10,'🕊️ 비둘기 급'],[20,'🦅 하늘의 목청'],[35,'🐉 전설의 음역대']];
 function tier(s){let t=TIERS[0][1];for(const[k,v]of TIERS)if(s>=k)t=v;return t}
 let R=null;
 function pct(a,p){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))]}
