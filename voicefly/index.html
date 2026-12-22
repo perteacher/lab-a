@@ -41,7 +41,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #result .unit{font-size:18px;color:var(--dim);margin-bottom:6px}
 #result .tier{font-size:22px;font-weight:800;margin:6px 0 10px}
 #result .range{background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;width:min(340px,100%);margin-bottom:10px;word-break:keep-all}
-#result .range b{color:var(--pink)}
+#result .range b{color:var(--pink);white-space:nowrap}
 #trace{width:min(340px,100%);height:86px;background:#0e1330;border-radius:12px;margin-bottom:12px}
 .vs{font-size:16px;font-weight:700;margin-bottom:8px;min-height:1em}
 .row{display:flex;gap:10px;width:min(340px,100%)}
@@ -105,8 +105,8 @@ function vib(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 
 // ---- challenge link ----
 const qs=new URLSearchParams(location.search);
-let chal=null;{const s=parseInt(qs.get('s'),10);if(Number.isFinite(s)&&s>=0&&s<1000)chal=s}
-if(chal!==null)$('chal').innerHTML='<div class="chal">📨 친구가 <b>'+chal+'개</b> 통과했어요. 이겨 볼까요?</div>';
+let chal=null,chalHi=0;{const s=parseInt(qs.get('s'),10);if(Number.isFinite(s)&&s>=0&&s<1000)chal=s;const h=parseInt(qs.get('h'),10);if(chal!==null&&Number.isFinite(h)&&h>=70&&h<=1000)chalHi=h}
+if(chal!==null)$('chal').innerHTML='<div class="chal">📨 친구가 <b>'+chal+'개</b> 통과했어요'+(chalHi?(' · 최고음 <b>'+noteName(chalHi)+'</b>('+chalHi+'Hz)'):'')+'. 이겨 볼까요?</div>';
 function bestTxt(){const b=+LS.get('vf_best')||0;$('best').textContent=b?('🏅 내 최고 '+b+'개'):''}
 bestTxt();
 
@@ -273,11 +273,17 @@ function end(){
   tone(520,0,.15,'triangle',.12);tone(390,.15,.15,'triangle',.12);tone(260,.3,.35,'triangle',.12);vib(120);
   setTimeout(showResult,650);
 }
+// 날갯짓 비교(1초에 떨리는 횟수, 대략값)
+const WINGS=[[0,'🐦','벌새 날갯짓',70],[190,'🪰','파리 날갯짓',190],[230,'🐝','꿀벌 날갯짓',230],[450,'🦟','모기 날갯짓',450]];
+function wing(hi){let k=0;for(let i=0;i<WINGS.length;i++)if(hi>=WINGS[i][3])k=i;const w=WINGS[k],n=WINGS[k+1];
+  return {em:w[1],name:w[2],f:w[3],next:n?{em:n[1],name:n[2],f:n[3],gap:Math.ceil(n[3]-hi)}:null}}
+function wingHTML(){if(R.mode!=='voice'||!R.lo)return '';const w=wing(R.hi);
+  return '<div style="margin-top:6px">'+w.em+' 최고음은 1초에 <b>'+Math.round(R.hi)+'번</b> 떨림 → '+w.name+'(약 '+w.f+'번)'+(R.hi>=w.f?'보다 빨라요!':'만큼 느긋')+'</div>'+(w.next?'<div style="color:var(--dim);font-size:13px">'+w.next.em+' '+w.next.name+'('+w.next.f+'번)까지 '+w.next.gap+'Hz 더!</div>':'<div style="color:var(--dim);font-size:13px">🦟 모기도 이겼어요 ㅋㅋ</div>')}
 function rangeHTML(){
   if(R.mode!=='voice')return '👆 조용히 모드로 '+R.secs+'초 비행<br><span style="color:var(--dim)">🎤 목소리로 하면 내 음역대(Hz)가 나와요</span>';
   if(!R.lo)return '🔇 목소리가 잘 안 들렸어요<br><span style="color:var(--dim)">조용한 곳에서 "아~"를 길게 내 보세요</span>';
   const oct=Math.log2(R.hi/R.lo);
-  return '🎵 내 음역: <b>'+noteName(R.lo)+'</b>('+Math.round(R.lo)+'Hz) ~ <b>'+noteName(R.hi)+'</b>('+Math.round(R.hi)+'Hz)<br>'+(oct>=0.1?('높은 소리는 낮은 소리보다 1초에 <b>'+(R.hi/R.lo).toFixed(1)+'배</b> 더 떨려요 · '+oct.toFixed(1)+'옥타브'):'한 음으로만 버텼어요 · 다음엔 높낮이를 더!');
+  return '🎵 내 음역: <b>'+noteName(R.lo)+'</b>('+Math.round(R.lo)+'Hz) ~ <b>'+noteName(R.hi)+'</b>('+Math.round(R.hi)+'Hz)<br>'+(oct>=0.1?('높은 소리는 낮은 소리보다 1초에 <b>'+(R.hi/R.lo).toFixed(1)+'배</b> 더 떨려요 · '+oct.toFixed(1)+'옥타브'):'한 음으로만 버텼어요 · 다음엔 높낮이를 더!')+wingHTML();
 }
 function drawTrace(c,x0,y0,w,h,lw){
   c.strokeStyle='#ffffff18';c.lineWidth=Math.max(1,lw/3);for(let i=1;i<=5;i++){c.beginPath();c.moveTo(x0,y0+i*h/6);c.lineTo(x0+w,y0+i*h/6);c.stroke()}
@@ -290,6 +296,7 @@ function showResult(){
   $('rScore').textContent=R.score;$('rTier').textContent=tier(R.score)+(R.isBest?' · 🆕 최고 기록!':'');
   $('rRange').innerHTML=rangeHTML();
   let vs='';if(chal!==null)vs=R.score>chal?('🎉 친구('+chal+'개)를 이겼어요!'):R.score===chal?('🤝 친구와 동점('+chal+'개)'):('😤 친구('+chal+'개)까지 '+(chal-R.score)+'개 모자라요');
+  if(chalHi&&R.mode==='voice'&&R.lo){const d=Math.round(12*Math.log2(R.hi/chalHi));vs+=(vs?' · ':'')+(d>0?'🎵 최고음은 친구보다 '+d+'반음 높게!':d===0?'🎵 최고음 친구와 같음':'🎵 최고음은 친구보다 '+(-d)+'반음 낮음')}
   $('vs').textContent=vs;
   const tc=$('trace'),c=tc.getContext('2d');c.clearRect(0,0,tc.width,tc.height);drawTrace(c,8,8,tc.width-16,tc.height-16,5);
   show('result');
@@ -306,9 +313,10 @@ function cardPNG(){
   x.fillStyle='#0e1330';x.beginPath();x.roundRect?x.roundRect(70,680,940,380,36):x.rect(70,680,940,380);x.fill();
   drawTrace(x,100,710,880,320,12);
   x.font='bold 46px system-ui,sans-serif';x.fillStyle='#ff9cc4';
-  if(R.mode==='voice'&&R.lo)x.fillText('내 음역 '+noteName(R.lo)+' '+Math.round(R.lo)+'Hz ~ '+noteName(R.hi)+' '+Math.round(R.hi)+'Hz',540,1140);
+  if(R.mode==='voice'&&R.lo){x.fillText('내 음역 '+noteName(R.lo)+' '+Math.round(R.lo)+'Hz ~ '+noteName(R.hi)+' '+Math.round(R.hi)+'Hz',540,1120);
+    const w=wing(R.hi);x.fillStyle='#fff';x.font='bold 38px system-ui,sans-serif';x.fillText(w.em+' 최고음 1초에 '+Math.round(R.hi)+'번 떨림 · '+w.name+(R.hi>=w.f?'보다 빠름!':'만큼'),540,1178)}
   else x.fillText(R.mode==='voice'?'목소리 선 그리기':'👆 조용히 모드',540,1140);
-  if(chal!==null){x.fillStyle='#ffd84d';x.font='bold 42px system-ui,sans-serif';x.fillText(R.score>chal?'친구 '+chal+'개를 이겼다!':'친구 기록 '+chal+'개에 도전 중',540,1210)}
+  if(chal!==null){x.fillStyle='#ffd84d';x.font='bold 42px system-ui,sans-serif';x.fillText(R.score>chal?'친구 '+chal+'개를 이겼다!':'친구 기록 '+chal+'개에 도전 중',540,1236)}
   x.fillStyle='#9ea3cc';x.font='36px system-ui,sans-serif';x.fillText('perteacher.github.io/lab-a/voicefly',540,1295);
   return c.toDataURL('image/png');
 }
@@ -319,8 +327,8 @@ $('toStart').onclick=e=>{e.preventDefault();show('start');demoOn=true;requestAni
 $('save').onclick=()=>{const u=cardPNG();$('ovImg').src=u;$('dl').href=u;$('ov').classList.add('on')};
 $('ovClose').onclick=()=>$('ov').classList.remove('on');
 $('share').onclick=async()=>{
-  const url=URLX+'?s='+R.score;
-  const text='🎤 목소리 비행 '+R.score+'개 통과! '+tier(R.score)+(R.mode==='voice'&&R.lo?(' · 내 음역 '+noteName(R.lo)+'~'+noteName(R.hi)):'')+' — 너는 몇 개? (소리 높이면 올라감 ㅋㅋ)';
+  const url=URLX+'?s='+R.score+(R.mode==='voice'&&R.lo?'&h='+Math.round(R.hi):'');
+  const text='🎤 목소리 비행 '+R.score+'개 통과! '+tier(R.score)+(R.mode==='voice'&&R.lo?(' · 내 음역 '+noteName(R.lo)+'~'+noteName(R.hi)+' · 최고음 '+Math.round(R.hi)+'Hz '+wing(R.hi).em):'')+' — 너는 몇 개? (소리 높이면 올라감 ㅋㅋ)';
   try{if(navigator.share){await navigator.share({text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('📋 링크를 복사했어요. 친구에게 붙여 넣기!')}catch(e){prompt('이 링크를 복사해 보내세요',url)}
 };
