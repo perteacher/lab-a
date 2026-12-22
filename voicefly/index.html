@@ -129,13 +129,13 @@ function detect(){
   analyser.getFloatTimeDomainData(buf);
   const sr=ac.sampleRate,N=buf.length;
   let rms=0;for(let i=0;i<N;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/N);
-  if(rms<0.012)return 0;
+  if(rms<Math.min(.05,Math.max(.012,(detect.floor||0)*2.2))){if(detect.floor)detect.floor*=.995;return 0}
   const tMin=Math.floor(sr/1000),tMax=Math.min(Math.floor(sr/70),N>>1),W=N-tMax;
   if(!cmnd||cmnd.length<tMax+2)cmnd=new Float32Array(tMax+2);
   cmnd[0]=1;let run=0,found=-1;
   for(let t=1;t<=tMax;t++){let s=0;for(let i=0;i<W;i++){const d=buf[i]-buf[i+t];s+=d*d}run+=s;cmnd[t]=run>0?s*t/run:1}
   for(let t=tMin;t<tMax;t++){if(cmnd[t]<0.15){while(t+1<tMax&&cmnd[t+1]<cmnd[t])t++;found=t;break}}
-  if(found<0)return 0;
+  if(found<0){detect.floor=detect.floor?detect.floor*.97+rms*.03:rms;return 0}
   const a=cmnd[found-1],b=cmnd[found],c=cmnd[found+1],den=a-2*b+c;
   const tt=den?found+0.5*(a-c)/den:found;
   const f=sr/tt;return (f>70&&f<1000)?f:0;
@@ -174,10 +174,10 @@ function yToPx(yn){return TOP+yn*playH()}
 function mapF(f){const p=Math.log2(f/G.center);let y=p>=0?0.5-0.45*p/0.85:0.5-0.45*p/0.7;return Math.max(.04,Math.min(.96,y))}
 function spawnGate(){
   const n=G.passed+G.gates.length;
-  const gap=Math.max(.24,.40-n*.009);
+  const gap=n<3?.44:Math.max(.24,.40-n*.009);
   const spread=Math.min(.35,.18+n*.012);
   const prev=G.gates.length?G.gates[G.gates.length-1].c:.5;
-  let c=.5+(Math.random()*2-1)*spread;
+  let c=.5+(Math.random()*2-1)*(n<3?.05+n*.03:spread);
   const md=Math.min(.55,.25+n*.02);c=Math.max(prev-md,Math.min(prev+md,c));
   c=Math.max(gap/2+.03,Math.min(1-gap/2-.03,c));
   G.gates.push({x:W+40,c,gap,hit:false,done:false});
@@ -187,8 +187,8 @@ function step(dt){
   const g=G;g.t+=dt;if(g.inv>0)g.inv-=dt;if(g.shake>0)g.shake-=dt;
   // control
   if(g.mode==='voice'&&analyser){g.detT+=dt;if(g.detT>=1/30){g.detT=0;const f=detect();
-      if(f){g.fBuf.push(f);if(g.fBuf.length>3)g.fBuf.shift();const s=[...g.fBuf].sort((a,b)=>a-b);g.f=s[s.length>>1];g.lastVoice=g.t;
-        if(g.warm>0)g.cal.push(g.f);else g.pitches.push(g.f)}
+      if(f){g.fBuf.push(f);if(g.fBuf.length>3)g.fBuf.shift();if(g.fBuf.length>=2){const s=[...g.fBuf].sort((a,b)=>a-b);g.f=g.fBuf.length===2?Math.sqrt(s[0]*s[1]):s[1];g.lastVoice=g.t;
+        if(g.warm>0)g.cal.push(g.f);else g.pitches.push(g.f)}}
       else{g.fBuf.length=0}}
     if(g.t-g.lastVoice<.18&&g.f){const ty=mapF(g.f);g.y+=(ty-g.y)*Math.min(1,dt*11);g.vy=0}
     else{g.vy=Math.min(.75,g.vy+1.1*dt);g.y+=g.vy*dt}
@@ -202,7 +202,7 @@ function step(dt){
       if(g.cal.length&&g.cal.length%10===0){const s=[...g.cal].sort((a,b)=>a-b);g.center=s[s.length>>1]}}
     else $('msg').innerHTML='누르고 있으면 올라가요<small>떼면 내려가요</small>';
     if(g.warm<=0){if(g.mode==='voice'){if(g.cal.length>=6){const s=[...g.cal].sort((a,b)=>a-b);g.center=Math.max(110,Math.min(520,s[s.length>>1]))}else g.center=220;
-        $('msg').innerHTML='출발! 🕊️<small>내 기준 음: '+noteName(g.center)+' ('+Math.round(g.center)+'Hz)</small>'}else $('msg').innerHTML='출발! 🕊️';
+        $('msg').innerHTML=g.cal.length>=6?'출발! 🕊️<small>내 기준 음: '+noteName(g.center)+' ('+Math.round(g.center)+'Hz)</small>':'출발! 🕊️<small>목소리가 잘 안 들렸어요 — 폰에 조금 더 가까이 "아~"</small>'}else $('msg').innerHTML='출발! 🕊️';
       setTimeout(()=>{if(G===g&&!g.over)$('msg').innerHTML=''},1300);g.next=0}
     return}
   g.trace.push({t:g.t,y:g.y,v:g.mode!=='voice'||g.t-g.lastVoice<.18});
