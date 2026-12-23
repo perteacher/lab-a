@@ -191,8 +191,8 @@ function step(dt){
       if(f){g.fBuf.push(f);if(g.fBuf.length>3)g.fBuf.shift();if(g.fBuf.length>=2){const s=[...g.fBuf].sort((a,b)=>a-b);g.f=g.fBuf.length===2?Math.sqrt(s[0]*s[1]):s[1];g.lastVoice=g.t;
         if(g.warm>0)g.cal.push(g.f);else g.pitches.push(g.f)}}
       else{g.fBuf.length=0}}
-    if(g.t-g.lastVoice<.18&&g.f){const ty=mapF(g.f);g.y+=(ty-g.y)*Math.min(1,dt*11);g.vy=0}
-    else{g.vy=Math.min(.75,g.vy+1.1*dt);g.y+=g.vy*dt}
+    if(g.t-g.lastVoice<.18&&g.f){const ty=mapF(g.f);g.y+=(ty-g.y)*Math.min(1,dt*11);g.vy=0;g.glide=false}
+    else{const gl=g.t-g.lastVoice<.65&&g.warm<=0;g.glide=gl;g.vy=Math.min(gl?.12:.75,g.vy+(gl?.25:1.1)*dt);g.y+=g.vy*dt}
   }else if(g.mode==='touch'){g.vy+=(g.hold?-2.6:2.2)*dt;g.vy=Math.max(-.9,Math.min(.9,g.vy));g.y+=g.vy*dt}
   if(g.y>.96){g.y=.96;g.vy=0}if(g.y<.04){g.y=.04;g.vy=Math.max(0,g.vy)}
   const sp=speed();
@@ -235,7 +235,8 @@ function draw(){
   cx.lineWidth=5;cx.lineCap='round';cx.lineJoin='round';
   for(let i=1;i<g.trail.length;i++){const a=g.trail[i-1],b=g.trail[i];if(!b.v||!a.v)continue;cx.strokeStyle='rgba(255,122,176,'+(0.25+0.75*i/g.trail.length)+')';cx.beginPath();cx.moveTo(a.x,yToPx(a.y));cx.lineTo(b.x,yToPx(b.y));cx.stroke()}
   const r=Math.max(12,Math.min(22,H*.028));
-  if(!(g.inv>0&&Math.floor(g.inv*10)%2))drawBird(cx,W*.28,yToPx(g.y),r,g.mode==='voice'?(g.t-g.lastVoice<.18?0:.4):g.vy*.6,g.t);
+  if(!(g.inv>0&&Math.floor(g.inv*10)%2))drawBird(cx,W*.28,yToPx(g.y),r,g.mode==='voice'?(g.t-g.lastVoice<.18?0:g.glide?.12:.4):g.vy*.6,g.t);
+  if(g.mode==='voice'&&g.glide&&g.t-g.lastVoice>=.18){cx.font='600 13px system-ui';cx.textAlign='center';cx.fillStyle='#ffffffcc';cx.fillText('💨 숨 쉬는 중',W*.28,yToPx(g.y)-r-12)}
   // pitch meter (left)
   if(g.mode==='voice'){cx.fillStyle='#0005';rr(6,TOP,8,playH(),4);if(g.t-g.lastVoice<.18){cx.fillStyle='#ffd84d';cx.beginPath();cx.arc(10,yToPx(mapF(g.f)),7,0,7);cx.fill()}}
   if(g.flash){cx.font='bold 26px system-ui';cx.textAlign='center';cx.fillStyle='#ffd84d';cx.fillText(g.flash,W*.5,TOP+40)}
