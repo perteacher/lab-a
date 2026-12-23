@@ -43,7 +43,10 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #result .tier{font-size:22px;font-weight:800;margin:6px 0 10px}
 #result .range{background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;width:min(340px,100%);margin-bottom:10px;word-break:keep-all}
 #result .range b{color:var(--pink);white-space:nowrap}
-#trace{width:min(340px,100%);height:86px;background:#0e1330;border-radius:12px;margin-bottom:12px}
+#trace{width:100%;height:86px;background:#0e1330;border-radius:12px;display:block}
+.tw{position:relative;width:min(340px,100%);margin-bottom:12px}
+#play{position:absolute;right:6px;top:6px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:#ffffff26;color:#fff;backdrop-filter:blur(2px)}
+#play.on{background:#ffd84d;color:#1a1a2e}
 .vs{font-size:16px;font-weight:700;margin-bottom:8px;min-height:1em}
 .row{display:flex;gap:10px;width:min(340px,100%)}
 .row button{flex:1;margin-top:10px;font-size:15px;padding:13px 6px}
@@ -53,7 +56,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #ov .row>*{flex:1;width:auto;margin-top:10px;font-size:15px;padding:13px 6px}
 #ov p{color:#ddd;font-size:14px;margin:10px 0}
 #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;display:none;z-index:10;white-space:nowrap}
-@media (max-height:600px){.demo{height:80px;margin-bottom:10px}.sub{margin-bottom:10px;font-size:15px}h1{margin-bottom:4px}#trace{height:64px}#result .score{font-size:52px}}
+@media (max-height:600px){.demo{height:80px;margin-bottom:10px}.sub{margin-bottom:10px;font-size:15px}h1{margin-bottom:4px}#trace{height:64px}#play{font-size:11px;padding:3px 7px}#result .score{font-size:52px}}
 @media (max-height:440px){#result .score{font-size:40px}#result .tier{font-size:18px;margin:2px 0 6px}#result .range{font-size:13px;padding:6px 10px;margin-bottom:6px}#trace{height:44px;margin-bottom:4px}.big{padding:12px 20px;font-size:19px}.row button{margin-top:6px;padding:9px 6px}.demo{display:none}h1{font-size:30px}}
 </style>
 </head>
@@ -83,7 +86,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   <div class="unit">개 문 통과</div>
   <div class="tier" id="rTier"></div>
   <div class="range" id="rRange"></div>
-  <canvas id="trace" width="680" height="172"></canvas>
+  <div class="tw"><canvas id="trace" width="680" height="172"></canvas><button id="play">🔊 내 비행 듣기</button></div>
   <button class="big" id="again">🔁 한 판 더</button>
   <div class="row"><button class="alt" id="save">🖼️ 결과 이미지</button><button class="alt" id="share">📨 친구 도전장</button></div>
   <a class="home" href="#" id="toStart">처음으로</a>
@@ -272,7 +275,7 @@ function end(){
   const g=G;g.over=true;cancelAnimationFrame(raf);micOff();
   const all=g.pitches.concat(g.cal);
   let lo=0,hi=0;if(all.length>=8){lo=pct(all,.05);hi=pct(all,.95)}
-  R={score:g.score,mode:g.mode,lo,hi,trace:g.trace,secs:Math.round(g.trace.length?g.trace[g.trace.length-1].t-g.trace[0].t:0)};
+  R={center:g.mode==='voice'?g.center:262,score:g.score,mode:g.mode,lo,hi,trace:g.trace,secs:Math.round(g.trace.length?g.trace[g.trace.length-1].t-g.trace[0].t:0)};
   const prevBest=+LS.get('vf_best')||0,isBest=g.score>prevBest;if(isBest)LS.set('vf_best',String(g.score));R.isBest=isBest&&g.score>0;
   tone(520,0,.15,'triangle',.12);tone(390,.15,.15,'triangle',.12);tone(260,.3,.35,'triangle',.12);vib(120);
   setTimeout(showResult,650);
@@ -310,11 +313,34 @@ function showResult(){
   let vs='';if(chal!==null)vs=R.score>chal?('🎉 친구('+chal+'개)를 이겼어요!'):R.score===chal?('🤝 친구와 동점('+chal+'개)'):('😤 친구('+chal+'개)까지 '+(chal-R.score)+'개 모자라요');
   if(chalHi&&R.mode==='voice'&&R.lo){const d=Math.round(12*Math.log2(R.hi/chalHi));vs+=(vs?' · ':'')+(d>0?'🎵 최고음은 친구보다 '+d+'반음 높게!':d===0?'🎵 최고음 친구와 같음':'🎵 최고음은 친구보다 '+(-d)+'반음 낮음')}
   $('vs').textContent=vs;
-  const tc=$('trace'),c=tc.getContext('2d');c.clearRect(0,0,tc.width,tc.height);drawTrace(c,8,8,tc.width-16,tc.height-16,5);
+  stopFlight();redrawTrace();$('play').style.display=R.trace.some(p=>p.v)?'':'none';
   show('result');
   if(R.isBest&&R.score>=3){tone(784,0,.12,'triangle',.1);tone(1047,.12,.25,'triangle',.1)}
   bestTxt();
 }
+function redrawTrace(){const tc=$('trace'),c=tc.getContext('2d');c.clearRect(0,0,tc.width,tc.height);drawTrace(c,8,8,tc.width-16,tc.height-16,5);return c}
+// ---- 내 비행 듣기: 지나온 선을 소리로 빨리감기 재생 ----
+function yToHz(y){const p=y<=.5?(.5-y)/.45*.85:(.5-y)/.45*.7;return Math.max(70,Math.min(1200,R.center*Math.pow(2,p)))}
+let PF=null;
+function stopFlight(){if(!PF)return;try{PF.g.gain.cancelScheduledValues(0);PF.g.gain.setTargetAtTime(0,PF.a.currentTime,.02);PF.o.stop(PF.a.currentTime+.1)}catch(e){}cancelAnimationFrame(PF.raf);PF=null;const b=$('play');b.classList.remove('on');b.textContent='🔊 내 비행 듣기';if(R)redrawTrace()}
+function playFlight(){
+  if(PF){stopFlight();return}
+  const a=actx(),tr=R&&R.trace;if(!a||!tr||tr.length<2)return;
+  const t0=tr[0].t,T=Math.max(.5,tr[tr.length-1].t-t0),dur=Math.min(8,Math.max(2,T)),k=dur/T;
+  const o=a.createOscillator(),g=a.createGain();o.type='triangle';const st=a.currentTime+.06;
+  o.frequency.setValueAtTime(yToHz(tr[0].y),st);g.gain.setValueAtTime(0,st);
+  let on=false;const stepN=Math.max(1,Math.floor(tr.length/(dur*45)));
+  for(let i=0;i<tr.length;i+=stepN){const p=tr[i],tt=st+(p.t-t0)*k;o.frequency.setTargetAtTime(yToHz(p.y),tt,.012);if(p.v!==on){g.gain.setTargetAtTime(p.v?.13:0,tt,.015);on=p.v}}
+  g.gain.setTargetAtTime(0,st+dur,.03);o.connect(g).connect(a.destination);o.start(st);o.stop(st+dur+.4);
+  const b=$('play');b.classList.add('on');b.textContent='⏹ 멈춤'+(k<.9?' ⏩×'+(1/k).toFixed(1):'');
+  PF={a,o,g,raf:0};const tc=$('trace'),w=tc.width-16,h=tc.height-16;let idx=0;
+  const anim=()=>{if(!PF)return;const e=(a.currentTime-st)/dur;if(e>=1){stopFlight();return}
+    const c=redrawTrace();if(e>0){const tn=t0+e*T;while(idx<tr.length-1&&tr[idx+1].t<=tn)idx++;const p=tr[idx];
+      c.fillStyle='#ffffff55';c.fillRect(8+e*w-1,8,2,h);c.fillStyle=p.v?'#fff':'#ffffff66';c.beginPath();c.arc(8+e*w,8+p.y*h,9,0,7);c.fill()}
+    PF.raf=requestAnimationFrame(anim)};
+  PF.raf=requestAnimationFrame(anim);
+}
+$('play').onclick=playFlight;
 function cardPNG(){
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
   const gr=x.createLinearGradient(0,0,0,1350);gr.addColorStop(0,'#24306e');gr.addColorStop(1,'#5a3f7a');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
@@ -334,8 +360,8 @@ function cardPNG(){
 }
 $('goVoice').onclick=()=>start('voice');
 $('goTouch').onclick=()=>start('touch');
-$('again').onclick=()=>start(R?R.mode:'voice');
-$('toStart').onclick=e=>{e.preventDefault();show('start');demoOn=true;requestAnimationFrame(demo)};
+$('again').onclick=()=>{stopFlight();start(R?R.mode:'voice')};
+$('toStart').onclick=e=>{e.preventDefault();stopFlight();show('start');demoOn=true;requestAnimationFrame(demo)};
 $('save').onclick=()=>{const u=cardPNG();$('ovImg').src=u;$('dl').href=u;$('ov').classList.add('on')};
 $('ovClose').onclick=()=>$('ov').classList.remove('on');
 $('share').onclick=async()=>{
