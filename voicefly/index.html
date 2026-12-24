@@ -355,20 +355,22 @@ function playFlight(){
   PF.raf=requestAnimationFrame(anim);
 }
 $('play').onclick=playFlight;
+function vsShort(){if(chal===null)return '';let t=R.score>chal?'🎉 친구 '+chal+'개를 이겼다!':R.score===chal?'🤝 친구와 동점('+chal+'개)':'😤 친구('+chal+'개)까지 '+(chal-R.score)+'개 모자람';
+  if(chalHi&&R.mode==='voice'&&R.lo){const d=Math.round(12*Math.log2(R.hi/chalHi));t+=' · 최고음 '+(d>0?d+'반음 위':d===0?'같음':(-d)+'반음 아래')}return t}
 function cardPNG(){
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
   const gr=x.createLinearGradient(0,0,0,1350);gr.addColorStop(0,'#24306e');gr.addColorStop(1,'#5a3f7a');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   x.textAlign='center';x.fillStyle='#fff';x.font='bold 64px system-ui,sans-serif';x.fillText('🎤 목소리 비행',540,130);
   x.fillStyle='#ffd84d';x.font='900 260px system-ui,sans-serif';x.fillText(R.score,540,420);
-  x.fillStyle='#c9cdf0';x.font='bold 50px system-ui,sans-serif';x.fillText('개 문 통과',540,500);
-  x.fillStyle='#fff';x.font='bold 64px system-ui,sans-serif';x.fillText(tier(R.score),540,610);
+  x.fillStyle='#c9cdf0';x.font='bold 50px system-ui,sans-serif';x.fillText('개 문 통과'+(R.isBest?' · 🆕 최고 기록!':''),540,500,940);
+  x.fillStyle='#fff';x.font='bold 64px system-ui,sans-serif';x.fillText(tier(R.score),540,610,940);
   x.fillStyle='#0e1330';x.beginPath();x.roundRect?x.roundRect(70,680,940,380,36):x.rect(70,680,940,380);x.fill();
   drawTrace(x,100,710,880,320,12);
   x.font='bold 46px system-ui,sans-serif';x.fillStyle='#ff9cc4';
-  if(R.mode==='voice'&&R.lo){x.fillText('내 음역 '+noteName(R.lo)+' '+Math.round(R.lo)+'Hz ~ '+noteName(R.hi)+' '+Math.round(R.hi)+'Hz',540,1120);
-    const w=wing(R.hi);x.fillStyle='#fff';x.font='bold 38px system-ui,sans-serif';x.fillText(w.em+' 최고음 1초에 '+Math.round(R.hi)+'번 떨림 · '+w.name+(R.hi>=w.f?'보다 빠름!':'만큼'),540,1178)}
-  else x.fillText(R.mode==='voice'?'목소리 선 그리기':'👆 조용히 모드',540,1140);
-  if(chal!==null){x.fillStyle='#ffd84d';x.font='bold 42px system-ui,sans-serif';x.fillText(R.score>chal?'친구 '+chal+'개를 이겼다!':'친구 기록 '+chal+'개에 도전 중',540,1236)}
+  if(R.mode==='voice'&&R.lo){x.fillText('내 음역 '+noteName(R.lo)+' '+Math.round(R.lo)+'Hz ~ '+noteName(R.hi)+' '+Math.round(R.hi)+'Hz',540,1120,940);
+    const w=wing(R.hi);x.fillStyle='#fff';x.font='bold 38px system-ui,sans-serif';x.fillText(w.em+' 최고음 1초에 '+Math.round(R.hi)+'번 떨림 · '+w.name+(R.hi>=w.f?'보다 빠름!':'만큼'),540,1178,940)}
+  else x.fillText((R.mode==='voice'?'🎤 목소리 모드':'👆 조용히 모드')+' · '+R.secs+'초 비행',540,1140,940);
+  const vs=vsShort();if(vs){x.fillStyle='#ffd84d';x.font='bold 42px system-ui,sans-serif';x.fillText(vs,540,1236,940)}
   x.fillStyle='#9ea3cc';x.font='36px system-ui,sans-serif';x.fillText('perteacher.github.io/lab-a/voicefly',540,1295);
   return c.toDataURL('image/png');
 }
@@ -380,7 +382,7 @@ $('save').onclick=()=>{const u=cardPNG();$('ovImg').src=u;$('dl').href=u;$('ov')
 $('ovClose').onclick=()=>$('ov').classList.remove('on');
 $('share').onclick=async()=>{
   const url=URLX+'?s='+R.score+(R.mode==='voice'&&R.lo?'&h='+Math.round(R.hi):'');
-  const text='🎤 목소리 비행 '+R.score+'개 통과! '+tier(R.score)+(R.mode==='voice'&&R.lo?(' · 내 음역 '+noteName(R.lo)+'~'+noteName(R.hi)+' · 최고음 '+Math.round(R.hi)+'Hz '+wing(R.hi).em):'')+' — 너는 몇 개? (소리 높이면 올라감 ㅋㅋ)';
+  const text='🎤 목소리 비행 '+R.score+'개 통과! '+tier(R.score)+(R.mode==='voice'&&R.lo?(' · 내 음역 '+noteName(R.lo)+'~'+noteName(R.hi)+' · 최고음 '+Math.round(R.hi)+'Hz '+wing(R.hi).em):'')+(chal!==null?' · '+vsShort():'')+' — 너는 몇 개? (소리 높이면 올라감 ㅋㅋ)';
   try{if(navigator.share){await navigator.share({text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('📋 링크를 복사했어요. 친구에게 붙여 넣기!')}catch(e){prompt('이 링크를 복사해 보내세요',url)}
 };
