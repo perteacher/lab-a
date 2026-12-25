@@ -182,7 +182,7 @@ addEventListener('resize',resize);
 let G=null,raf=0;
 function newGame(mode){
   resize();
-  G={mode,t:0,score:0,hp:3,inv:0,y:.5,vy:0,gates:[],next:0,warm:mode==='voice'?3.6:1.6,center:220,cal:[],f:0,fBuf:[],lastVoice:-9,trail:[],trace:[],pitches:[],hold:false,over:false,detT:0,passed:0,shake:0,flash:''};
+  G={mode,t:0,score:0,hp:3,inv:0,y:.5,vy:0,gates:[],next:0,warm:mode==='voice'?3.6:1.6,center:220,cal:[],f:0,fBuf:[],lastVoice:-9,trail:[],trace:[],pitches:[],hold:false,over:false,detT:0,passed:0,shake:0,flash:'',flashT:-9,pops:[]};
 }
 function playH(){return H-TOP-8}
 function yToPx(yn){return TOP+yn*playH()}
@@ -231,10 +231,12 @@ function step(dt){
       if(g.mode==='touch')tone(140,0,.25,'square',.12);
       $('hp').textContent='❤️'.repeat(Math.max(0,g.hp))+'🤍'.repeat(3-Math.max(0,g.hp));
       if(g.hp<=0){end();return}}
-    if(!gt.done&&gt.x+gw<bx-r){gt.done=true;g.passed++;if(!gt.hit){g.score++;$('sc').textContent=g.score;vib(15);if(g.mode==='touch')tone(660+g.score*12,0,.12,'triangle',.1);g.flash=g.score%5===0?('✨ '+g.score+'!'):''}}
+    if(!gt.done&&gt.x+gw<bx-r){gt.done=true;g.passed++;if(!gt.hit){g.score++;$('sc').textContent=g.score;vib(15);if(g.mode==='touch')tone(660+g.score*12,0,.12,'triangle',.1);gt.passT=g.t;g.pops.push({x:bx,y:by-r,t:g.t});scBump();if(g.score%5===0){g.flash='✨ '+g.score+'!';g.flashT=g.t}}}
   }
-  g.gates=g.gates.filter(gt=>gt.x>-gw-20);
+  g.gates=g.gates.filter(gt=>gt.x>-gw-20);g.pops=g.pops.filter(p=>g.t-p.t<.7);
 }
+// 문 통과 순간 점수 숫자 톡
+function scBump(){const e=$('sc');if(e&&e.animate)try{e.animate([{transform:'scale(1.4)',color:'#ffd84d'},{transform:'scale(1)',color:'#fff'}],{duration:260,easing:'ease-out'})}catch(_){}}
 function draw(){
   const g=G;cx.save();if(g.shake>0)cx.translate((Math.random()-.5)*10,(Math.random()-.5)*10);
   const sky=cx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#24306e');sky.addColorStop(1,'#5a3f7a');cx.fillStyle=sky;cx.fillRect(-20,-20,W+40,H+40);
@@ -242,7 +244,7 @@ function draw(){
   cx.strokeStyle='#ffffff14';cx.lineWidth=2;for(let i=1;i<=5;i++){const y=yToPx(i/6);cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
   const gw=Math.max(46,W*.13);
   for(const gt of g.gates){const top=yToPx(gt.c-gt.gap/2),bot=yToPx(gt.c+gt.gap/2);
-    cx.fillStyle=gt.hit?'#ff7ab055':'#e9ecff';
+    const glow=gt.passT!=null&&g.t-gt.passT<.35;cx.fillStyle=gt.hit?'#ff7ab055':glow?'#ffe58a':'#e9ecff';
     rr(gt.x,TOP-40,gw,top-TOP+40,14);rr(gt.x,bot,gw,H-bot+40,14);
     cx.fillStyle=gt.hit?'#ff7ab033':'#c9cff5';cx.fillRect(gt.x+gw*.15,top-10,gw*.7,6);cx.fillRect(gt.x+gw*.15,bot+4,gw*.7,6)}
   // trail = my voice line
@@ -253,7 +255,8 @@ function draw(){
   if(g.mode==='voice'&&g.glide&&g.t-g.lastVoice>=.18){cx.font='600 13px system-ui';cx.textAlign='center';cx.fillStyle='#ffffffcc';cx.fillText('💨 숨 쉬는 중',W*.28,yToPx(g.y)-r-12)}
   // pitch meter (left)
   if(g.mode==='voice'){cx.fillStyle='#0005';rr(6,TOP,8,playH(),4);if(g.t-g.lastVoice<.18){cx.fillStyle='#ffd84d';cx.beginPath();cx.arc(10,yToPx(mapF(g.f)),7,0,7);cx.fill()}}
-  if(g.flash){cx.font='bold 26px system-ui';cx.textAlign='center';cx.fillStyle='#ffd84d';cx.fillText(g.flash,W*.5,TOP+40)}
+  cx.textAlign='center';cx.font='bold 20px system-ui';for(const p of g.pops){const k=(g.t-p.t)/.7;cx.globalAlpha=Math.max(0,1-k);cx.fillStyle='#ffd84d';cx.fillText('+1',p.x,p.y-8-k*34)}cx.globalAlpha=1;
+  if(g.flash&&g.t-g.flashT<1.2){const k=(g.t-g.flashT)/1.2;cx.globalAlpha=k<.75?1:(1-k)*4;cx.font='bold '+Math.round(26+8*Math.max(0,1-k*5))+'px system-ui';cx.fillStyle='#ffd84d';cx.fillText(g.flash,W*.5,TOP+40);cx.globalAlpha=1}
   cx.restore();
   $('hz').textContent=g.mode==='voice'?((g.t-g.lastVoice<.18&&g.f)?('♪ '+noteName(g.f)+' '+Math.round(g.f)+'Hz'):'🔇 조용'):('👆 ♪ '+noteName(262*Math.pow(2,g.y<=.5?(.5-g.y)/.45*.85:(.5-g.y)/.45*.7)));
 }
