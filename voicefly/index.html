@@ -235,7 +235,7 @@ function step(dt){
       if(g.mode==='touch')tone(140,0,.25,'square',.12);
       $('hp').textContent='❤️'.repeat(Math.max(0,g.hp))+'🤍'.repeat(3-Math.max(0,g.hp));
       if(g.hp<=0){g.dying=g.t;g.inv=0;g.shake=.5;g.vy=-.3;g.hurts=[];return}}
-    if(!gt.done&&gt.x+gw<bx-r){gt.done=true;g.passed++;if(!gt.hit){g.score++;$('sc').textContent=g.score;vib(15);if(g.mode==='touch')tone(660+g.score*12,0,.12,'triangle',.1);gt.passT=g.t;g.pops.push({x:bx,y:by-r,t:g.t});scBump();if(g.score%5===0){g.flash='✨ '+g.score+'!';g.flashT=g.t}}}
+    if(!gt.done&&gt.x+gw<bx-r){gt.done=true;g.passed++;if(!gt.hit){g.score++;$('sc').textContent=g.score;vib(15);if(g.mode==='touch'){/* 점수가 커져도 귀 아프지 않게: 5음 계단(레~시) 되풀이, 5개마다 화음 */tone(587*Math.pow(2,[0,2,4,7,9][(g.score-1)%5]/12),0,.12,'triangle',.1);if(g.score%5===0)tone(1175,.08,.2,'triangle',.07)}gt.passT=g.t;g.pops.push({x:bx,y:by-r,t:g.t});scBump();if(g.score%5===0){g.flash='✨ '+g.score+'!';g.flashT=g.t}}}
   }
   g.gates=g.gates.filter(gt=>gt.x>-gw-20);g.pops=g.pops.filter(p=>g.t-p.t<.7);g.hurts=g.hurts.filter(p=>g.t-p.t<.9);
 }
