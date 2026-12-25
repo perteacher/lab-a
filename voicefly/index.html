@@ -152,13 +152,18 @@ function detect(){
 }
 
 // ---- demo animation on start screen ----
-const dc=$('demo').getContext('2d');let demoT=0,demoOn=true;
+const dc=$('demo').getContext('2d');const drr=(x,y,a,b,r)=>dc.roundRect?dc.roundRect(x,y,a,b,r):dc.rect(x,y,a,b);let demoT=0,demoOn=true;
 function demo(ts){if(!demoOn)return;demoT=ts/1000;const w=600,h=240;dc.clearRect(0,0,w,h);
   dc.strokeStyle='#ffffff18';dc.lineWidth=2;for(let i=1;i<=5;i++){dc.beginPath();dc.moveTo(0,i*h/6);dc.lineTo(w,i*h/6);dc.stroke()}
   const yAt=x=>h/2+Math.sin((x/w)*6+demoT*2.2)*h*0.3;
+  // 구름 문: 선과 같은 속도(220px/s)로 흘러와 새가 늘 빈틈을 지나감
+  const gw=44,gp=46,sh=(demoT*220)%300;dc.fillStyle='#e9ecff';
+  for(let k=-1;k<2;k++){const gx=k*300+453-sh;if(gx>w||gx<-gw)continue;const c=yAt(gx+gw/2);
+    dc.beginPath();drr(gx,-20,gw,c-gp+20,12);drr(gx,c+gp,gw,h-c-gp+20,12);dc.fill()}
   dc.strokeStyle='#ff7ab0';dc.lineWidth=6;dc.lineCap='round';dc.beginPath();for(let x=0;x<=170;x+=6){const y=yAt(x);x?dc.lineTo(x,y):dc.moveTo(x,y)}dc.stroke();
   drawBird(dc,176,yAt(176),26,Math.cos(176/w*6+demoT*2.2)*0.5,demoT);
-  const up=Math.cos(176/w*6+demoT*2.2)<0;dc.font='bold 34px system-ui';dc.fillStyle=up?'#ffd84d':'#ff7ab0';dc.textAlign='left';dc.fillText(up?'♪ 높게~ ↑':'♪ 낮게~ ↓',260,h/2+12);
+  const up=Math.cos(176/w*6+demoT*2.2)<0;dc.font='bold 30px system-ui';dc.textAlign='right';const lb=up?'♪ 높게~ ↑':'♪ 낮게~ ↓',lw=dc.measureText(lb).width;
+  dc.fillStyle='#141a3a';dc.beginPath();drr(w-lw-30,6,lw+24,44,22);dc.fill();dc.fillStyle=up?'#ffd84d':'#ff7ab0';dc.fillText(lb,w-18,39);
   requestAnimationFrame(demo)}
 requestAnimationFrame(demo);
 
